@@ -17,9 +17,10 @@ starting suggestion to keep, change or delete.
 - **Goal:** fully automate your job with AI.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
-- **Length:** a short game, 4–6 hours to complete.
+- **Length:** a short game, 4–6 hours of actual playing time.
 - **The AI:** one character who stays with you the whole game. You use it to send agents to do your work.
 - **Meters:** both tech debt and suspicion.
+- **Losing:** possible, but hard to do. Losing gets you extra jokes.
 - **Ending:** you do nothing at work and keep getting paid. Your job is now passive income.
 - **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
@@ -48,10 +49,35 @@ The main progress bar is **Job automated: 0% → 100%**.
 | Lines of code | Tapping, agents | Completing tickets |
 | Money | Finished tickets | Buying everything |
 | Tech debt | Shipping AI code nobody read | Slows output, causes bugs and outages |
-| Suspicion | Outages, odd answers in meetings, being too fast | At 100%: performance review |
+| Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
 
-Neither meter should end the game. High debt slows you down, and a performance review costs money and
-time. Both should be a setback to laugh at, not a lost save.
+On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
+**Getting fired**).
+
+## Getting fired *(proposed)*
+
+Losing takes three strikes, so it should only happen to someone who ignores every warning or is trying.
+
+1. Suspicion reaches 100% → your boss calls a **surprise performance review**.
+2. Pick believable answers to pass. Passing drops suspicion to 50%. Failing also drops it, but costs a
+   **strike**.
+3. A strike wears off after 20 minutes of play without another one.
+4. Three strikes at once → **fired**.
+
+Tech debt can't get you fired directly. At 100% it causes a major outage, which raises suspicion a lot.
+
+**The AI warns you** at 75% suspicion and after each strike, more bluntly each time.
+
+**After being fired** you go back to the start of your current stage, so you lose minutes and not hours.
+The story reason: HR's AI rehires you, because your résumé was also written by AI.
+
+**Extra jokes for losing:**
+
+- A different firing scene depending on what caused the last strike (outage, meeting, email, code question).
+- A "Termination letters" collection, so players have a reason to get fired on purpose.
+- Being fired changes a few later lines: coworkers welcome you as the new hire, again.
+- Letter ideas: "We are letting you go. We are keeping your agents." / "Your replacement started this
+  morning. It is also your AI." / "Your exit interview will be conducted by a chatbot."
 
 ## The AI and its agents *(proposed)*
 
@@ -164,7 +190,7 @@ The game is only 4–6 hours long, so time away must not finish it for the playe
 - Agents keep earning while the app is closed, at half speed, for up to 1 hour.
 - Job automated never rises while away; the player has to make those choices.
 - On return, a "While you were out" pop-up lists what the agents did, with jokes.
-- Debt and suspicion can rise while away, but outages and reviews wait for you.
+- Debt and suspicion can rise while away, but outages and reviews wait for you. You can't be fired while away.
 
 ## Screen layout *(proposed)*
 
@@ -227,7 +253,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 1. **v1.0, is it fun?** Tapping, tickets, money, the AI's chat box, hiring agents, saving
 2. Sending agents to duties, and the Job automated bar
 3. Tech debt and bugs
-4. Suspicion and random events
+4. Suspicion, random events and getting fired
 5. The ending
 6. Offline earnings and the "While you were out" pop-up
 7. Balancing to 4–6 hours. Jokes are added all the way through
@@ -236,5 +262,4 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 - [ ] Is *AI Dev Take Over* (from the repo name) the final title?
 - [ ] What is the AI's name?
-- [ ] Is 4–6 hours time spent playing, or start to finish including time away? (Assumed: playing)
-- [ ] Can you lose, or do debt and suspicion only slow you down? (Assumed: only slow you down)
+- [ ] After being fired: back to the start of the stage, or all the way to the beginning?
