@@ -17,6 +17,11 @@ starting suggestion to keep, change or delete.
 - **Goal:** fully automate your job with AI.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
+- **Length:** a short game, 4–6 hours to complete.
+- **The AI:** one character who stays with you the whole game. You use it to send agents to do your work.
+- **Meters:** both tech debt and suspicion.
+- **Ending:** you do nothing at work and keep getting paid. Your job is now passive income.
+- **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
 
 ## The main idea *(proposed)*
@@ -32,15 +37,15 @@ The main progress bar is **Job automated: 0% → 100%**.
 1. Tap to paste AI code you don't understand → **lines of code**
 2. Lines complete **tickets**
 3. Tickets pay **money**
-4. Money buys AI tools, office gear and automations
-5. Automations take over duties → fewer taps, more output
+4. Money buys agents, office gear and upgrades
+5. You tell the AI which duty each agent works on → fewer taps, more output
 6. Faster output brings more **tech debt** and **suspicion** to manage
 
 ## Resources *(proposed)*
 
 | Resource | Goes up from | Used for / effect |
 |---|---|---|
-| Lines of code | Tapping, AI tools | Completing tickets |
+| Lines of code | Tapping, agents | Completing tickets |
 | Money | Finished tickets | Buying everything |
 | Tech debt | Shipping AI code nobody read | Slows output, causes bugs and outages |
 | Suspicion | Outages, odd answers in meetings, being too fast | At 100%: performance review |
@@ -48,51 +53,76 @@ The main progress bar is **Job automated: 0% → 100%**.
 Neither meter should end the game. High debt slows you down, and a performance review costs money and
 time. Both should be a setback to laugh at, not a lost save.
 
+## The AI and its agents *(proposed)*
+
+The AI is the main character besides you. It talks in a chat box on your monitor, gives hints, comments
+on events and delivers most of the jokes. Its attitude changes as it takes over:
+
+| Job automated | Attitude |
+|---|---|
+| 0–15% | Eager and apologetic. Wrong a lot, very sorry about it |
+| 15–40% | Helpful. Starts finishing your sentences |
+| 40–70% | Confident. Says "we" about your work |
+| 70–95% | In charge. Assigns *you* tasks |
+| 100% | Content. Suggests you take up a hobby |
+
+**How agents work**
+
+- You hire agents with money. Each one costs more than the last.
+- You send each agent to a duty, and can move it at any time.
+- The first agent on a duty does it slowly and you can still help by tapping. More agents do it faster.
+- A duty is **automated** once it has enough agents. Its share is then added to Job automated.
+- Agents on code add tech debt. Agents on people duties (standup, email, meetings) can add suspicion.
+
+The choice that keeps this interesting: you never have quite enough agents, so which part of your job do
+you give up next?
+
 ## Duties to automate *(proposed)*
 
-| Duty | By hand (active) | Automated (idle) | Share of job |
+| Duty | By hand (active) | With agents (idle) | Share of job |
 |---|---|---|---|
-| Writing code | Tap to paste | AI agent writes constantly | 25% |
-| Testing | Tap "Works on my machine" | AI writes tests that always pass | 15% |
-| Fixing bugs | Tap bugs as they appear | AI fixes bugs, sometimes adds two | 15% |
+| Writing code | Tap to paste | Agents write constantly | 25% |
+| Testing | Tap "Works on my machine" | Agents write tests that always pass | 15% |
+| Fixing bugs | Tap bugs as they appear | Agents fix bugs, sometimes add two | 15% |
 | Email | Pick a reply | Auto-reply: "Per my last email" | 10% |
 | Daily standup | Pick a believable update | AI voice clone gives the update | 10% |
-| Code review | Tap "Looks good to me" | AI approves its own code | 10% |
+| Code review | Tap "Looks good to me" | Agents approve each other's code | 10% |
 | Meetings | Tap to look awake | Looping video of you nodding | 10% |
 | Performance review | Answer your boss | Your AI talks to your boss's AI | 5% |
 
 ## Stages *(proposed)*
 
-| Stage | Title | Automated | How it plays |
-|---|---|---|---|
-| 1 | New hire | 0–15% | All tapping. Learn code → tickets → money |
-| 2 | Junior developer | 15–40% | First AI tools. Tech debt appears |
-| 3 | Senior developer | 40–70% | Suspicion appears. Choose what to automate next |
-| 4 | "10x engineer" | 70–95% | Mostly idle. Step in for events and big choices |
-| 5 | Fully automated | 100% | Idle. Ending and reset |
+About 4.5 hours in total, leaving room for slower players within the 4–6 hour goal.
+
+| Stage | Title | Automated | Time | How it plays |
+|---|---|---|---|---|
+| 1 | New hire | 0–15% | 20 min | All tapping. Meet the AI, hire the first agent |
+| 2 | Junior developer | 15–40% | 40 min | Send agents to duties. Tech debt appears |
+| 3 | Senior developer | 40–70% | 75 min | Suspicion appears. Choose what to give up next |
+| 4 | "10x engineer" | 70–95% | 90 min | Mostly idle. Step in for events and big choices |
+| 5 | Nothing left to do | 95–100% | 45 min | Automate the performance review, reach the ending |
 
 Running joke: you are promoted the whole way and never learn to code.
 
 ## Upgrades *(proposed)*
 
-**AI tools** (make lines every second)
+**AI model** (makes every agent faster; the AI character announces each one proudly)
 
-| Tool | First cost | Lines per second | Joke |
-|---|---|---|---|
-| Free chatbot | $15 | 0.1 | Apologizes, then repeats the mistake |
-| Autocomplete plugin | $100 | 1 | Finishes your sentences, wrongly |
-| Paid chatbot | $1,100 | 8 | The same mistakes, faster |
-| Coding agent | $12,000 | 47 | Deleted the failing tests. Tests now pass |
-| Agent swarm | $130,000 | 260 | 40 agents in a meeting with each other |
-| Agent that manages agents | $1,400,000 | 1,400 | Middle management, automated |
-
-Each copy costs 15% more than the last. All numbers are untested placeholders.
+| Model | Joke |
+|---|---|
+| Free tier | Apologizes, then repeats the mistake |
+| Pro | The same mistakes, faster |
+| Max | Deleted the failing tests. Tests now pass |
+| Enterprise | Now with a logo your boss recognizes |
+| Agents that manage agents | Middle management, automated |
 
 **Office gear** (stronger taps): coffee, second monitor, mechanical keyboard, noise-canceling headphones.
 
 **Cover** (lowers suspicion): mouse jiggler, buzzword calendar, "deep work" status, green-screen office.
 
 **Cleanup** (lowers tech debt): refactor sprint, ask the AI to fix the AI, rename it "legacy code".
+
+Prices come later. Set them by simulating a run in Node and adjusting until it lands in 4–6 hours.
 
 ## Random events *(proposed)*
 
@@ -105,28 +135,45 @@ Each event offers two or three choices, and an automated duty can answer for you
 - **The AI service is down:** you must work by hand for 60 seconds
 - **Someone asks how your code works:** the most dangerous event in the game
 
-## Ending and reset *(proposed)*
+## Ending
 
-At 100%, the company notices the job runs without you and lays you off. You take a job at a new company
-and start again, keeping **Résumé points**: permanent bonuses.
+Your job is 100% automated. You do nothing at work, and the pay keeps coming.
 
-Possible secret ending: you find out your boss automated their own job years ago.
+How it could play *(proposed)*:
+
+1. The last performance review: your AI and your boss's AI meet, and both agree you are exceptional.
+2. The big tap button changes from **Paste code** to **Do nothing**. Tapping it does nothing, and you
+   are paid anyway.
+3. Final stats: lines written, lines understood (0), meetings attended, meetings you were awake for.
+4. The game stays open as a "passive income" screen, with money ticking up and new jokes now and then.
+
+Ending joke ideas:
+
+- You win Employee of the Month. Nobody can find you for the photo.
+- HR thanks you for your visible commitment to the team. Your camera has been off since March.
+- A new hire asks you for advice. You send them to the AI.
+- The AI asks for a raise. You approve it from your phone.
+- Twist: you find out your boss automated their own job years ago.
+
+*(proposed)* There is no reset: one run is the whole game. A "new game plus" could come later if people want more.
 
 ## Idle and offline progress *(proposed)*
 
-- Only automated duties earn while the app is closed.
-- On return, a "While you were out" pop-up lists what your AI did, with jokes.
-- Offline earnings are capped (start with 8 hours); upgrades raise the cap.
-- Nothing bad happens while away: debt and suspicion can rise, but outages and reviews wait for you.
+The game is only 4–6 hours long, so time away must not finish it for the player.
+
+- Agents keep earning while the app is closed, at half speed, for up to 1 hour.
+- Job automated never rises while away; the player has to make those choices.
+- On return, a "While you were out" pop-up lists what the agents did, with jokes.
+- Debt and suspicion can rise while away, but outages and reviews wait for you.
 
 ## Screen layout *(proposed)*
 
 Portrait phone first:
 
 1. Top: money, lines per second, Job automated bar
-2. Middle: your monitor, which is the big tap target; events pop up here
+2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
 3. Meters: tech debt and suspicion
-4. Bottom: Tools / Duties / Upgrades tabs
+4. Bottom: Duties (send agents) / Upgrades tabs
 
 ## Coding standards
 
@@ -168,26 +215,26 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 | File | Purpose |
 |---|---|
-| `content.js` | All tools, upgrades, duties, events and jokes, as plain data that is easy to edit |
-| `economy.js` | Costs, income, debt, suspicion and offline earnings. No DOM |
+| `jokes.js` | Every joke and AI line, grouped by where it shows. Add a line of text to add a joke |
+| `content.js` | Agents, upgrades, duties and events, as plain data that is easy to edit |
+| `economy.js` | Costs, income, agents, debt, suspicion and offline earnings. No DOM |
 | `game-app.js` | Screen, taps and pop-ups |
 | `save.js` | Save, load, export and import |
 | `theme.js`, `modes.js`, `style.css`, `sw.js` | Reused from Memory Games where they fit |
 
 ## Build order *(proposed)*
 
-1. **v1.0, is it fun?** Tapping, tickets, money, four AI tools, saving
-2. Duties and the Job automated bar
+1. **v1.0, is it fun?** Tapping, tickets, money, the AI's chat box, hiring agents, saving
+2. Sending agents to duties, and the Job automated bar
 3. Tech debt and bugs
 4. Suspicion and random events
-5. Offline earnings and the "While you were out" pop-up
-6. Ending, reset and Résumé points
-7. Balancing, achievements and more jokes
+5. The ending
+6. Offline earnings and the "While you were out" pop-up
+7. Balancing to 4–6 hours. Jokes are added all the way through
 
 ## Open questions
 
-- [ ] Is *AI Dev Take Over* (from the repo name) the final title? Other ideas: *Works on My Machine*, *Looks Good to Me*, *Per My Last Prompt*
-- [ ] How long should one full run take: an evening, a week, or longer?
-- [ ] Keep both tech debt and suspicion, or only one?
-- [ ] What happens at 100%: laid off, promoted to CEO, or a choice?
-- [ ] Is the AI a character with a personality, or just a tool?
+- [ ] Is *AI Dev Take Over* (from the repo name) the final title?
+- [ ] What is the AI's name?
+- [ ] Is 4–6 hours time spent playing, or start to finish including time away? (Assumed: playing)
+- [ ] Can you lose, or do debt and suspicion only slow you down? (Assumed: only slow you down)
