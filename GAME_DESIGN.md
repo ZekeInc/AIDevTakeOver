@@ -18,9 +18,11 @@ starting suggestion to keep, change or delete.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
 - **Length:** a short game, 4–6 hours of actual playing time.
-- **The AI:** one character who stays with you the whole game. You use it to send agents to do your work.
+- **Stage 1 has no AI:** you use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
+  debt are both high, so it is the easiest stage to fail.
+- **The AI:** arrives after stage 1. One character who stays with you from then on. You use it to send agents to do your work.
 - **Meters:** both tech debt and suspicion.
-- **Losing:** possible, but hard to do. Losing gets you extra jokes.
+- **Losing:** possible, but hard to do (easiest in stage 1). Losing gets you extra jokes.
 - **Ending:** you do nothing at work and keep getting paid. Your job is now passive income.
 - **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
@@ -35,7 +37,7 @@ The main progress bar is **Job automated: 0% → 100%**.
 
 ## Core loop *(proposed)*
 
-1. Tap to paste AI code you don't understand → **lines of code**
+1. Tap to paste code you don't understand → **lines of code** (from Dev Search in stage 1, then from the AI)
 2. Lines complete **tickets**
 3. Tickets pay **money**
 4. Money buys agents, office gear and upgrades
@@ -48,7 +50,7 @@ The main progress bar is **Job automated: 0% → 100%**.
 |---|---|---|
 | Lines of code | Tapping, agents | Completing tickets |
 | Money | Finished tickets | Buying everything |
-| Tech debt | Shipping AI code nobody read | Slows output, causes bugs and outages |
+| Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
 | Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
 
 On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
@@ -66,10 +68,11 @@ Losing takes three strikes, so it should only happen to someone who ignores ever
 
 Tech debt can't get you fired directly. At 100% it causes a major outage, which raises suspicion a lot.
 
-**The AI warns you** at 75% suspicion and after each strike, more bluntly each time.
+**The AI warns you** at 75% suspicion and after each strike, more bluntly each time. In stage 1 there is no AI,
+so nobody warns you; only the meter shows it.
 
-**After being fired** you go back to the start of your current stage, so you lose minutes and not hours.
-The story reason: HR's AI rehires you, because your résumé was also written by AI.
+**After being fired**, where you restart is undecided (see **Open questions**). The story reason for coming
+back: HR's AI rehires you, because your résumé was also written by AI.
 
 **Extra jokes for losing:**
 
@@ -86,7 +89,7 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 
 | Job automated | Attitude |
 |---|---|
-| 0–15% | Eager and apologetic. Wrong a lot, very sorry about it |
+| 0–15% (from stage 2) | Eager and apologetic. Wrong a lot, very sorry about it |
 | 15–40% | Helpful. Starts finishing your sentences |
 | 40–70% | Confident. Says "we" about your work |
 | 70–95% | In charge. Assigns *you* tasks |
@@ -122,13 +125,26 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
 
 | Stage | Title | Automated | Time | How it plays |
 |---|---|---|---|---|
-| 1 | New hire | 0–15% | 20 min | All tapping. Meet the AI, hire the first agent |
-| 2 | Junior developer | 15–40% | 40 min | Send agents to duties. Tech debt appears |
-| 3 | Senior developer | 40–70% | 75 min | Suspicion appears. Choose what to give up next |
+| 1 | New hire | 0% | 20 min | No AI. All tapping, with Dev Search. High debt and suspicion |
+| 2 | Junior developer | 0–40% | 40 min | Meet the AI. Hire agents and send them to duties |
+| 3 | Senior developer | 40–70% | 75 min | Choose what to give up next |
 | 4 | "10x engineer" | 70–95% | 90 min | Mostly idle. Step in for events and big choices |
 | 5 | Nothing left to do | 95–100% | 45 min | Automate the performance review, reach the ending |
 
-Running joke: you are promoted the whole way and never learn to code.
+### Stage 1: Dev Search
+
+**Decided:** no AI, Dev Search for results, high suspicion and high tech debt, easiest stage to fail.
+
+Ideas *(proposed)*:
+
+- Each ticket gives you a search. Pick one of three results and paste it in.
+- Results differ in speed, debt and suspicion: the accepted answer from 2011, a forum post that only says
+  "nevermind, fixed it", or a sponsored ad.
+- The stage ends when Dev Search's top result becomes an AI answer. That is how you meet the AI.
+
+### Running joke
+
+You are promoted the whole way and never learn to code.
 
 ## Upgrades *(proposed)*
 
@@ -250,10 +266,10 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 ## Build order *(proposed)*
 
-1. **v1.0, is it fun?** Tapping, tickets, money, the AI's chat box, hiring agents, saving
-2. Sending agents to duties, and the Job automated bar
-3. Tech debt and bugs
-4. Suspicion, random events and getting fired
+1. **v1.0, is it fun?** Stage 1: Dev Search, tapping, tickets, money, both meters, saving
+2. The AI's chat box, hiring agents, sending agents to duties, and the Job automated bar
+3. Bugs, outages and cleanup upgrades
+4. Surprise reviews, random events and getting fired
 5. The ending
 6. Offline earnings and the "While you were out" pop-up
 7. Balancing to 4–6 hours. Jokes are added all the way through
@@ -262,4 +278,6 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 - [ ] Is *AI Dev Take Over* (from the repo name) the final title?
 - [ ] What is the AI's name?
-- [ ] After being fired: back to the start of the stage, or all the way to the beginning?
+- [ ] After being fired, where do you restart: the last automated duty, the start of the stage, or the very
+  beginning?
+- [ ] Do three strikes still apply in stage 1, or fewer, since it should be the easiest stage to fail?
