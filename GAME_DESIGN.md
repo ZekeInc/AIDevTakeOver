@@ -22,7 +22,11 @@ starting suggestion to keep, change or delete.
   debt are both high, so it is the easiest stage to fail.
 - **The AI:** arrives after stage 1. One character who stays with you from then on. You use it to send agents to do your work.
 - **Meters:** both tech debt and suspicion.
-- **Losing:** possible, but hard to do (easiest in stage 1). Losing gets you extra jokes.
+- **Time:** every action costs time, and you only get so much time per day. Each action and each answer
+  type takes a different amount of time.
+- **Expenses:** due regularly, and they go up as your AI usage goes up.
+- **Losing:** possible, but hard to do (easiest in stage 1). Two ways: getting fired, or not earning enough
+  to pay your expenses. Losing gets you extra jokes.
 - **Ending:** you do nothing at work and keep getting paid. Your job is now passive income.
 - **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
@@ -49,12 +53,69 @@ The main progress bar is **Job automated: 0% → 100%**.
 | Resource | Goes up from | Used for / effect |
 |---|---|---|
 | Bugs | Arrive in your list | Each fixed bug pays money |
-| Money | Fixed bugs | Buying everything |
+| Money | Fixed bugs | Buying upgrades and paying expenses |
+| Time | Resets each workday | Every action you take |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
 | Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
 
 On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
 **Getting fired**).
+
+## Time and workdays
+
+**Decided:** every action costs time, there is a daily limit, and actions and answer types cost different
+amounts.
+
+Ideas *(proposed)*:
+
+- A workday is **8 hours** on a clock at the top of the screen. When it runs out, the day ends and your
+  expenses are due.
+- You can't start an action that won't fit in what's left of the day.
+- Agents don't use your time; they cost money instead. That is the point of them: your time is fixed, so
+  buying agents is the only way to fix more bugs per day, and it raises your expenses.
+- Upgrades can make actions faster (a second monitor cuts searching time) but never add hours to the day.
+  Joke option: a late-game "Work through lunch" upgrade adds 30 minutes and some suspicion.
+
+**Stage 1 time costs** *(proposed, untested)*:
+
+| Action | Time |
+|---|---|
+| Copy error message | 5 min |
+| Search in Dev Search | 10 min |
+| Read the code (lowers debt, pays nothing) | 2 h |
+
+| Answer | Time |
+|---|---|
+| Forum post: "nevermind, fixed it" | 10 min |
+| Sponsored result | 15 min |
+| Wrap it all in try/catch | 15 min |
+| Ask a coworker | 20 min |
+| Accepted answer from 2011 | 30 min |
+| Copy the whole file from a blog | 45 min |
+
+The fast answers are the risky ones, so time pressure pushes you towards debt and suspicion.
+
+## Expenses
+
+**Decided:** expenses must be paid, and they go up as your AI usage goes up. Not earning enough to pay them
+is a way to lose.
+
+Ideas *(proposed)*:
+
+- Paid at the end of each workday: **living costs** (a flat amount) + **AI subscription** (from stage 2) +
+  **AI usage** (more for each agent and each model upgrade).
+- Stage 1 has living costs only. It's tight but survivable, so saving up for the subscription is the goal.
+- Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
+  everything" from being the right answer.
+- The end-of-day summary shows money earned vs. the bill, with the AI's usage line as a joke itemized
+  receipt ("Tokens spent apologizing: $14.20").
+
+**Going broke** *(proposed)*:
+
+- Can't pay → you go into **overdraft** (money below zero) and get a warning.
+- Still in overdraft at the end of the **next** workday → you lose.
+- Losing jokes: your AI subscription is cancelled mid-sentence; a "Bankruptcy notices" set alongside the
+  termination letters; your agents are repossessed and go to work for a competitor.
 
 ## Getting fired *(proposed)*
 
@@ -63,7 +124,7 @@ Losing takes three strikes, so it should only happen to someone who ignores ever
 1. Suspicion reaches 100% → your boss calls a **surprise performance review**.
 2. Pick believable answers to pass. Passing drops suspicion to 50%. Failing also drops it, but costs a
    **strike**.
-3. A strike wears off after 20 minutes of play without another one.
+3. A strike wears off after 5 workdays without another one.
 4. Three strikes at once → **fired**.
 
 Tech debt can't get you fired directly. At 100% it causes a major outage, which raises suspicion a lot.
@@ -147,7 +208,8 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
 
 - **Success chance:** shown chance = answer's base chance − (tech debt ÷ 2). So at 60% debt, a 90% answer
   shows 60%. The shown number is always the real one.
-- **A failed fix:** the bug stays in your list, you still take the answer's debt and suspicion, and the
+- **Time:** each step and each answer type costs time (see **Time and workdays**).
+- **A failed fix:** the time is spent anyway, the bug stays in your list, you still take the answer's debt and suspicion, and the
   next try shows new answers.
 - **Answer types**, so the random numbers have personalities:
 
@@ -170,7 +232,7 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
   - `fatal: refusing to merge unrelated histories`
   - `IndentationError: unexpected indent`
 - **Lowering debt in stage 1:** a slow "Read the code" action that cuts debt but pays nothing, so there is a
-  real choice between earning and cleaning up.
+  real choice between earning and cleaning up, and paying the bills.
 - **Ending:** buying the subscription changes Dev Search's top result into an AI answer, and the AI
   introduces itself.
 
@@ -298,7 +360,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 ## Build order *(proposed)*
 
-1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, saving
+1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, workday clock, expenses, saving
 2. The AI's chat box, hiring agents, sending agents to duties, and the Job automated bar
 3. Bugs, outages and cleanup upgrades
 4. Surprise reviews, random events and getting fired
@@ -313,3 +375,6 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 - [ ] After being fired, where do you restart: the last automated duty, the start of the stage, or the very
   beginning?
 - [ ] Do three strikes still apply in stage 1, or fewer, since it should be the easiest stage to fail?
+- [ ] Workdays in the idle stages: do they advance on their own in real time (e.g. one workday every few
+  minutes), or only when you press **End day**? This decides how idle works with time and expenses.
+- [ ] How many workdays should a full run take (sets the bug pay and expense numbers)?
