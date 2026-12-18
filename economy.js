@@ -17,7 +17,7 @@
 
   // ---------- Tuning (all placeholder numbers, to be set by playtesting) ----------
 
-  const SAVE_VERSION = 1;            // bump if the saved state's shape changes
+  const SAVE_VERSION = 2;            // bump if the saved state's shape changes (2: v1.1 rebalance + classes)
 
   const DAY_START_MINUTE = 9 * 60;   // the workday starts at 9:00 AM
   const WORKDAY_MINUTES = 8 * 60;    // ...and lasts 8 hours (to 5:00 PM)
@@ -29,7 +29,7 @@
   const REGRESSION_PAY_SHARE = 0.5;  // fixing your own bugs pays half
 
   // Pay per bug by difficulty (1 easy, 2 medium, 3 hard).
-  const BUG_PAY = { 1: 40, 2: 70, 3: 110 };
+  const BUG_PAY = { 1: 80, 2: 140, 3: 220 };
   // Chance of each difficulty, by work week (weeks after the last use the last row).
   const DIFFICULTY_WEIGHTS_BY_WEEK = [
     [80, 20, 0],
@@ -60,7 +60,10 @@
   const LIVING_COST_WEEKLY_RISE = 10;     // ...rising this much each week...
   const LIVING_COST_MAX_WEEKS = 10;       // ...for this many weeks, then it stays put
 
-  const AI_COMPUTER_COST = 6000;          // stage 1 goal: build a custom AI computer
+  const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance...
+  const CLASS_SUSPICION_DROP = 15;        // ...and lowers suspicion by this much right away
+
+  const AI_COMPUTER_COST = 2500;          // stage 1 goal: build a custom AI computer
 
   // ---------- Small helpers ----------
 
@@ -90,11 +93,12 @@
 
   // The combined effect of every upgrade owned, e.g. { searchMinutes: 5 }.
   function upgradeEffects(state) {
-    const effects = { suspicionMultiplier: 1 };
+    const effects = { suspicionMultiplier: 1, suspicionDecay: 0, reviewPassBonus: 0 };
     for (const upgrade of Content.UPGRADES) {
       if (!hasUpgrade(state, upgrade.id)) continue;
       for (const key of Object.keys(upgrade.effect)) {
-        if (key === 'suspicionMultiplier') effects[key] *= upgrade.effect[key];
+        if (key === 'suspicionMultiplier') effects[key] *= upgrade.effect[key];      // stack by multiplying
+        else if (key === 'suspicionDecay' || key === 'reviewPassBonus') effects[key] += upgrade.effect[key]; // stack by adding
         else effects[key] = upgrade.effect[key];
       }
     }
@@ -108,6 +112,25 @@
     state.money -= upgrade.cost;
     state.upgrades.push(upgradeId);
     return { ok: true, upgrade };
+  }
+
+  // ---------- Classes ----------
+
+  // The next class tier to take, or null when all are taken.
+  function nextClass(state) {
+    return state.classTier < Content.CLASSES.length ? Content.CLASSES[state.classTier] : null;
+  }
+
+  function takeClass(state, rand) {
+    rand = rand || Math.random;
+    const course = nextClass(state);
+    if (!course || blocked(state)) return { ok: false };
+    if (state.money < course.cost) return { ok: false, reason: 'money' };
+    state.money -= course.cost;
+    const line = Jokes.CLASS_TAKEN[state.classTier] || pick(rand, Jokes.CLASS_TAKEN);
+    state.classTier++;
+    state.suspicion = Math.max(0, state.suspicion - CLASS_SUSPICION_DROP);
+    return { ok: true, course, line };
   }
 
   // ---------- Time ----------
@@ -197,6 +220,7 @@
       bugs: [],
       nextBugId: 1,
       upgrades: [],
+      classTier: 0,         // class tiers taken (see Content.CLASSES)
       earnedToday: 0,
       pendingReview: null,  // index into Jokes.REVIEW_QUESTIONS while a review is waiting
       stageComplete: false,
@@ -252,6 +276,7 @@
   // number shown on screen, so the odds are always honest.
   function successChance(state, bug, answer) {
     const chance = answer.baseSuccess
+      + state.classTier * CLASS_SUCCESS_BONUS
       - state.debt * DEBT_SUCCESS_PENALTY
       - (bug.difficulty - 1) * DIFFICULTY_SUCCESS_PENALTY;
     return Math.round(clamp(chance, SUCCESS_MIN, SUCCESS_MAX));
@@ -324,6 +349,11 @@
     if (newest && state.day - newest >= STRIKE_EXPIRY_DAYS) state.strikes = [];
   }
 
+  // A review answer's pass chance in %, after upgrades (shown to the player).
+  function reviewPassChance(state, answer) {
+    return Math.min(SUCCESS_MAX, answer.pass + upgradeEffects(state).reviewPassBonus);
+  }
+
   // Answer the waiting surprise review. Returns { passed, fired, line, letter }.
   function answerReview(state, answerIndex, rand) {
     rand = rand || Math.random;
@@ -333,7 +363,7 @@
     if (!answer) return { ok: false };
     state.pendingReview = null;
     state.suspicion = SUSPICION_AFTER_REVIEW;
-    const passed = rand() * 100 < answer.pass;
+    const passed = rand() * 100 < reviewPassChance(state, answer);
     if (passed) return { ok: true, passed, line: pick(rand, Jokes.REVIEW_PASSED) };
 
     state.strikes.push(state.day);
@@ -404,7 +434,8 @@
     state.day++;
     state.minute = 0;
     state.earnedToday = 0;
-    state.suspicion = Math.max(0, state.suspicion - SUSPICION_DECAY_PER_DAY);
+    const decay = SUSPICION_DECAY_PER_DAY + upgradeEffects(state).suspicionDecay;
+    state.suspicion = Math.max(0, state.suspicion - decay);
     expireStrikes(state);
     summary.newBugs = refillBugs(state, rand);
     summary.weekStarted = (state.day - 1) % DAYS_PER_WEEK === 0;
@@ -426,13 +457,14 @@
   return {
     // tuning values the UI needs
     WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST,
-    SAVE_VERSION, READ_CODE_DEBT,
+    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP,
     // state
     newGame, findBug, weekOf, livingCost,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
     copyError, search, successChance, answerSuspicion, chooseAnswer, readCode,
-    answerReview, endDay, buyUpgrade, hasUpgrade, canBuildAI, buildAI,
+    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, nextClass, takeClass,
+    canBuildAI, buildAI,
   };
 });

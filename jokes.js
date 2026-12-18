@@ -106,6 +106,15 @@
     ['Online course you will start Monday', 12],
   ];
 
+  // Taking a class, one line per tier (same order as CLASSES in content.js).
+  const CLASS_TAKEN = [
+    'You learned what a variable is. You will forget by Friday.',
+    'You finished 4% of the course. The certificate came anyway.',
+    'You built a to-do list app. Everyone in the bootcamp built a to-do list app.',
+    'The instructor asked if you work in tech. You said "sort of".',
+    'You passed. The certificate has a hologram. Your boss saw it on your profile.',
+  ];
+
   // Tech debt reached 100%.
   const OUTAGE = [
     'Production is down. The status page is also down.',
@@ -191,6 +200,6 @@
   return {
     ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END, RECEIPT_EXTRAS,
     OUTAGE, REVIEW_QUESTIONS, REVIEW_PASSED, REVIEW_FAILED,
-    LETTERS_FIRED, LETTERS_BROKE, REHIRED, FRESH_START,
+    LETTERS_FIRED, LETTERS_BROKE, REHIRED, FRESH_START, CLASS_TAKEN,
   };
 });

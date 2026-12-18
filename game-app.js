@@ -306,7 +306,11 @@
     const choice = await dialog({
       title: 'Surprise performance review',
       lines: ['Suspicion hit 100%. Your boss wants a word.', { text: question.asks, cls: 'quote' }],
-      buttons: question.answers.map((answer, index) => ({ label: answer.text, value: index, cls: 'choice' })),
+      buttons: question.answers.map((answer, index) => ({
+        label: answer.text + '  (' + Economy.reviewPassChance(state, answer) + '% pass)',
+        value: index,
+        cls: 'choice',
+      })),
     });
     const result = Economy.answerReview(state, choice);
     save();
@@ -437,30 +441,61 @@
 
   // ---------- Shop ----------
 
-  const showShop = UI.popup(byId('shop-modal'), byId('shop-close'));
+  // Focus the dialog itself, not Close: focusing Close would scroll the
+  // Shop to the bottom and hide the AI computer and classes at the top.
+  const shopDialog = byId('shop-modal').querySelector('.rules');
+  shopDialog.tabIndex = -1;
+  const showShop = UI.popup(byId('shop-modal'), shopDialog);
+
+  // Shop sections, in order. Upgrades are grouped by `group` in content.js.
+  const SHOP_GROUPS = [
+    ['speed', 'Work faster'],
+    ['suspicion', 'Look less suspicious'],
+  ];
+
+  function shopItem(className, name, text, buttonLabel, disabled) {
+    const item = make('div', 'shop-item' + (className ? ' ' + className : ''));
+    item.appendChild(make('span', 'shop-name', name));
+    item.appendChild(make('span', 'shop-text', text));
+    const button = make('button', 'buy', buttonLabel);
+    button.disabled = disabled;
+    item.appendChild(button);
+    return { item, button };
+  }
 
   function drawShop() {
     byId('shop-money').textContent = 'You have ' + formatMoney(state.money) + '.';
     const items = byId('shop-items');
     items.textContent = '';
-    const goal = make('div', 'shop-item goal');
-    goal.appendChild(make('span', 'shop-name', 'Custom AI computer'));
-    goal.appendChild(make('span', 'shop-text', 'Build your own AI to do your job. Ends stage 1.'));
-    const buildButton = make('button', 'buy', 'Build · ' + formatMoney(Economy.AI_COMPUTER_COST));
-    buildButton.dataset.build = '1';
-    buildButton.disabled = !Economy.canBuildAI(state);
-    goal.appendChild(buildButton);
-    items.appendChild(goal);
-    for (const upgrade of Content.UPGRADES) {
-      const owned = Economy.hasUpgrade(state, upgrade.id);
-      const item = make('div', 'shop-item' + (owned ? ' owned' : ''));
-      item.appendChild(make('span', 'shop-name', upgrade.name));
-      item.appendChild(make('span', 'shop-text', upgrade.text));
-      const buy = make('button', 'buy', owned ? 'Owned' : 'Buy · ' + formatMoney(upgrade.cost));
-      buy.dataset.upgrade = upgrade.id;
-      buy.disabled = owned || state.money < upgrade.cost;
-      item.appendChild(buy);
-      items.appendChild(item);
+
+    // The stage goal first.
+    const goal = shopItem('goal', 'Custom AI computer', 'Build your own AI to do your job. Ends stage 1.',
+      'Build · ' + formatMoney(Economy.AI_COMPUTER_COST), !Economy.canBuildAI(state));
+    goal.button.dataset.build = '1';
+    items.appendChild(goal.item);
+
+    // Classes: one tier at a time, in order.
+    items.appendChild(make('h3', 'shop-group', 'Classes'));
+    const course = Economy.nextClass(state);
+    const taken = state.classTier + ' of ' + Content.CLASSES.length + ' taken. ';
+    const effect = 'Each one: +' + Economy.CLASS_SUCCESS_BONUS + '% chance on every answer, −'
+      + Economy.CLASS_SUSPICION_DROP + ' suspicion now.';
+    const classItem = course
+      ? shopItem('', course.name, taken + effect, 'Take · ' + formatMoney(course.cost), state.money < course.cost)
+      : shopItem('owned', 'All classes taken', 'You are now overqualified to copy and paste.', 'Done', true);
+    classItem.button.dataset.takeClass = '1';
+    items.appendChild(classItem.item);
+
+    // One-time upgrades.
+    for (const group of SHOP_GROUPS) {
+      items.appendChild(make('h3', 'shop-group', group[1]));
+      for (const upgrade of Content.UPGRADES.filter((u) => u.group === group[0])) {
+        const owned = Economy.hasUpgrade(state, upgrade.id);
+        const entry = shopItem(owned ? 'owned' : '', upgrade.name, upgrade.text,
+          owned ? 'Owned' : 'Buy · ' + formatMoney(upgrade.cost), owned || state.money < upgrade.cost);
+        entry.button.dataset.upgrade = upgrade.id;
+        items.appendChild(entry.item);
+      }
     }
   }
 
@@ -473,6 +508,11 @@
     if (button.dataset.upgrade) {
       const result = Economy.buyUpgrade(state, button.dataset.upgrade);
       if (result.ok) { update('Bought: ' + result.upgrade.name + '.', 'good'); drawShop(); }
+      return;
+    }
+    if (button.dataset.takeClass) {
+      const result = Economy.takeClass(state);
+      if (result.ok) { update(result.line, 'good'); drawShop(); }
       return;
     }
     if (!confirm('Spend ' + formatMoney(Economy.AI_COMPUTER_COST) + ' on the AI computer and finish stage 1?')) return;
