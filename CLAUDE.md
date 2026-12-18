@@ -52,12 +52,16 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
 
 - **Workday:** 8 hours from 9:00 AM. The clock only moves when you act. An action that doesn't fit in
   the time left can't be started.
-- **Bugs:** each morning the list is topped up to `OPEN_BUGS_TARGET` (8), plus one regression per 25%
-  tech debt (pays half), up to `MAX_OPEN_BUGS` (12). Error messages repeat over the game but not within
+- **Bugs:** each morning the list is topped up to `OPEN_BUGS_TARGET` (12), plus one regression per 25%
+  tech debt (pays half), up to `MAX_OPEN_BUGS` (16). If the list runs out during the day, `MIDDAY_BUGS`
+  (4) more arrive, so there is always work. Error messages repeat over the game but not within
   the list. Pay by difficulty: $80 / $140 / $220; harder bugs get more common each week.
-- **Fixing:** Copy error message (5 min) → Search (10 min) → pick one of 3 answers. Each answer type has
+- **Fixing:** Copy error message (5 min; the Learn Ctrl+C upgrade removes this step) → Search (10 min)
+  → pick one of 3 answers. Each answer type has
   a fixed time and random success / debt / suspicion within its ranges (`ANSWER_TYPES` in `content.js`).
-  **Shown chance = base + 5 per class taken − debt × 0.4 − 5 per difficulty above Easy**, kept within
+  Balance rule for answer types: the longer an answer takes, the better its success compared with its
+  debt and suspicion; sponsored results are bad at everything.
+  **Shown chance = base + 5 per class taken − debt × 0.4 − difficulty (Easy 0, Medium 10, Hard 25)**, kept within
   5–95%; the shown number
   is the real one. Debt and suspicion are added win or lose. A failed fix means copying and searching again.
 - **Read the code:** 2 h, −30 tech debt, pays nothing.
@@ -70,18 +74,19 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   receipt line. Below $0 = overdraft (warning); still below $0 after the next day = **broke**: money
   resets to $0.
 - **Shop** (`content.js`):
-  - **Classes** (`CLASSES`): 5 tiers, taken in order ($50–$500). Each one: +5% chance on every answer
+  - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
     for good, and −15 suspicion right away (`CLASS_SUCCESS_BONUS`, `CLASS_SUSPICION_DROP` in `economy.js`).
   - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once.
     Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
     each night, a bonus to review pass chances.
-- **Goal:** build the custom AI computer ($2,500) in the Shop. That ends stage 1.
+- **Goal:** build the custom AI computer ($2,000) in the Shop. That ends stage 1.
 - Being fired or going broke adds a letter to the **Termination letters** list (in How to play).
 
-**Balance check (v1.1):** target 10–15 minutes, estimated at about 3 seconds per action. A Node
-simulation of three play styles (careful, middle, reckless) finishes in about 9–11 workdays and 290–370
-actions when buying everything in the Shop, or about 7–12 workdays and 185–430 actions when buying
-nothing. Reckless play (never reading the code) gets fired once or twice.
+**Balance check (v1.2):** target 10–15 minutes. The owner's v1.1 playtest took 22 minutes for what the
+simulation counts as ~290 actions, so about 4.5 seconds per action; the target is ~140–200 actions.
+A Node simulation of three play styles (careful, middle, reckless) finishes in about 5 workdays and
+170–250 actions when buying everything in the Shop, or about 5–10 workdays and 120–330 actions when
+buying nothing. Reckless play (never reading the code) gets fired about once.
 
 ## Conventions
 

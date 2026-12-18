@@ -44,18 +44,20 @@
 
   // Dev Search answer types. Each search shows ANSWERS_PER_SEARCH different
   // types. The numbers are random within each [low, high] range; `minutes` is
-  // fixed per type, so time is a known cost. The fast answers are the risky
-  // ones on purpose. Titles and flavour lines are in jokes.js (by `id`).
+  // fixed per type, so time is a known cost. Balance rule: the longer an
+  // answer takes, the better its success is compared with the debt and
+  // suspicion it adds. Sponsored results are bad at everything on purpose.
+  // Listed from fastest to slowest. Titles and flavour lines are in jokes.js (by `id`).
   //   success:   base chance of fixing the bug, in % (tech debt lowers it)
   //   debt:      tech debt added, win or lose
   //   suspicion: suspicion added, win or lose
   const ANSWER_TYPES = [
-    { id: 'accepted', minutes: 30, success: [70, 90], debt: [3, 8], suspicion: [0, 3] },
-    { id: 'forum', minutes: 10, success: [5, 20], debt: [0, 2], suspicion: [0, 2] },
-    { id: 'blog', minutes: 45, success: [55, 75], debt: [10, 16], suspicion: [0, 3] },
-    { id: 'coworker', minutes: 20, success: [75, 92], debt: [0, 0], suspicion: [12, 20] },
-    { id: 'sponsored', minutes: 15, success: [20, 45], debt: [3, 7], suspicion: [3, 6] },
-    { id: 'trycatch', minutes: 15, success: [70, 88], debt: [10, 16], suspicion: [4, 8] },
+    { id: 'forum', minutes: 10, success: [10, 25], debt: [1, 3], suspicion: [1, 3] },
+    { id: 'sponsored', minutes: 15, success: [5, 15], debt: [10, 16], suspicion: [8, 14] },
+    { id: 'trycatch', minutes: 15, success: [55, 70], debt: [14, 20], suspicion: [6, 10] },
+    { id: 'coworker', minutes: 20, success: [70, 85], debt: [0, 0], suspicion: [15, 22] },
+    { id: 'accepted', minutes: 30, success: [75, 88], debt: [4, 8], suspicion: [1, 3] },
+    { id: 'blog', minutes: 45, success: [85, 95], debt: [2, 5], suspicion: [0, 2] },
   ];
 
   // How long each of your own actions takes, in minutes (before upgrades).
@@ -66,29 +68,30 @@
   };
 
   // Office upgrades, bought once with money. `effect` keys:
-  //   copyMinutes / searchMinutes / readCodeMinutes: that action now takes this long
+  //   autoCopy: every error message is already copied (no copy step)
+  //   searchMinutes / readCodeMinutes: that action now takes this long
   //   noSponsored: Dev Search stops showing sponsored results
   //   suspicionMultiplier: suspicion from answers is multiplied by this (several multiply together)
   //   suspicionDecay: suspicion fades this much more each night
   //   reviewPassBonus: added to the pass chance (in %) of every review answer
   // `group` sorts them in the Shop: 'speed' or 'suspicion'.
   const UPGRADES = [
-    { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 60, effect: { copyMinutes: 1 },
-      text: 'Copy error message takes 1 min instead of 5.' },
-    { id: 'second-monitor', group: 'speed', name: 'Second monitor', cost: 150, effect: { searchMinutes: 5 },
+    { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 40, effect: { autoCopy: true },
+      text: 'Error messages are copied for you. No more copy step (saves 5 min a try).' },
+    { id: 'second-monitor', group: 'speed', name: 'Second monitor', cost: 90, effect: { searchMinutes: 5 },
       text: 'Searching takes 5 min instead of 10.' },
-    { id: 'ad-blocker', group: 'speed', name: 'Ad blocker', cost: 200, effect: { noSponsored: true },
+    { id: 'ad-blocker', group: 'speed', name: 'Ad blocker', cost: 120, effect: { noSponsored: true },
       text: 'No more sponsored results in Dev Search.' },
-    { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 250, effect: { readCodeMinutes: 90 },
+    { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 150, effect: { readCodeMinutes: 90 },
       text: 'Read the code takes 1 h 30 min instead of 2 h.' },
 
-    { id: 'mouse-jiggler', group: 'suspicion', name: 'Mouse jiggler', cost: 80, effect: { suspicionDecay: 10 },
+    { id: 'mouse-jiggler', group: 'suspicion', name: 'Mouse jiggler', cost: 50, effect: { suspicionDecay: 10 },
       text: 'Always shows you as online. Suspicion fades 10% more each night.' },
-    { id: 'deep-work', group: 'suspicion', name: '"Deep work" calendar block', cost: 120, effect: { suspicionMultiplier: 0.8 },
+    { id: 'deep-work', group: 'suspicion', name: '"Deep work" calendar block', cost: 70, effect: { suspicionMultiplier: 0.8 },
       text: 'Nobody bothers you between 9 and 5. Answers add 20% less suspicion.' },
-    { id: 'buzzwords', group: 'suspicion', name: 'Buzzword cheat sheet', cost: 180, effect: { reviewPassBonus: 15 },
+    { id: 'buzzwords', group: 'suspicion', name: 'Buzzword cheat sheet', cost: 110, effect: { reviewPassBonus: 15 },
       text: '"Synergy", "scalable", "circle back". +15% chance to pass a review.' },
-    { id: 'spreadsheet', group: 'suspicion', name: 'Busy-looking spreadsheet', cost: 300, effect: { suspicionMultiplier: 0.75 },
+    { id: 'spreadsheet', group: 'suspicion', name: 'Busy-looking spreadsheet', cost: 180, effect: { suspicionMultiplier: 0.75 },
       text: 'Kept open on your second screen. Answers add 25% less suspicion.' },
   ];
 
@@ -97,11 +100,11 @@
   // and lowers suspicion by CLASS_SUSPICION_DROP right away (you look like
   // you're learning). The joke for each tier is in jokes.js (CLASS_TAKEN).
   const CLASSES = [
-    { name: 'Watch a YouTube tutorial at 2× speed', cost: 50 },
-    { name: 'Online course (90% off, ends today)', cost: 120 },
-    { name: 'Weekend coding bootcamp', cost: 220 },
-    { name: 'Night class at the community college', cost: 350 },
-    { name: 'Cloud certification exam', cost: 500 },
+    { name: 'Watch a YouTube tutorial at 2× speed', cost: 30 },
+    { name: 'Online course (90% off, ends today)', cost: 70 },
+    { name: 'Weekend coding bootcamp', cost: 130 },
+    { name: 'Night class at the community college', cost: 210 },
+    { name: 'Cloud certification exam', cost: 300 },
   ];
 
   return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES };
