@@ -18,7 +18,7 @@ starting suggestion to keep, change or delete.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
 - **Length:** a short game, about 3–3.5 hours of actual playing time (Pre-AI 90–120 min, AI 30 min,
-  AI with sub-agents 60 min).
+  AI with sub-agents 60 min). Stage times will be adjusted after testing.
 - **Three stages:**
   1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
      debt are both high, so it is the easiest stage to fail.
@@ -186,9 +186,9 @@ The stage ends when the AI is upgraded enough to use sub-agents.
 | Efficiency | Each AI request costs less in AI usage (lower expenses) |
 | Accuracy | Higher success chance, and less tech debt per answer |
 
-*(proposed)* Five tiers per track, each costing much more than the last. Sub-agents unlock once every track
+Five tiers per track, each costing much more than the last. Sub-agents unlock once every track
 reaches tier 3, so you can't skip one. The tiers can be computer parts with jokes: a used graphics card from
-a crypto miner, RGB lighting (+0% performance, +10% confidence), a liquid cooler, a second power supply.
+a crypto miner, RGB lighting (+0% performance, lowers suspicion: it looks like serious work), a liquid cooler, a second power supply.
 
 **Stage 3: sub-agents**
 
@@ -227,7 +227,7 @@ You do these yourself in stage 2, and hand them to sub-agents in stage 3.
 | 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
 | 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 60 min |
 
-About 3–3.5 hours in total.
+About 3–3.5 hours in total. These are starting targets, to be adjusted after testing.
 
 ### Stage 1: Dev Search
 
