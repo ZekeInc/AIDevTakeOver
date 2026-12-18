@@ -54,27 +54,34 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   the time left can't be started.
 - **Bugs:** each morning the list is topped up to `OPEN_BUGS_TARGET` (8), plus one regression per 25%
   tech debt (pays half), up to `MAX_OPEN_BUGS` (12). Error messages repeat over the game but not within
-  the list. Pay by difficulty: $40 / $70 / $110; harder bugs get more common each week.
+  the list. Pay by difficulty: $80 / $140 / $220; harder bugs get more common each week.
 - **Fixing:** Copy error message (5 min) → Search (10 min) → pick one of 3 answers. Each answer type has
   a fixed time and random success / debt / suspicion within its ranges (`ANSWER_TYPES` in `content.js`).
-  **Shown chance = base − debt × 0.4 − 5 per difficulty above Easy**, kept within 5–95%; the shown number
+  **Shown chance = base + 5 per class taken − debt × 0.4 − 5 per difficulty above Easy**, kept within
+  5–95%; the shown number
   is the real one. Debt and suspicion are added win or lose. A failed fix means copying and searching again.
 - **Read the code:** 2 h, −30 tech debt, pays nothing.
 - **Tech debt 100%:** an outage. Suspicion +30, debt drops to 70.
-- **Suspicion:** −15 each night. At 100%: a surprise review (3 answers, each with a pass chance in
-  `jokes.js`). Pass or fail, suspicion drops to 50; failing gives a strike. Strikes clear after 5
+- **Suspicion:** −15 each night (more with the Mouse jiggler). At 100%: a surprise review (3 answers,
+  each with a pass chance in `jokes.js`, shown on the buttons, plus the Buzzword cheat sheet's bonus). Pass or fail, suspicion drops to 50; failing gives a strike. Strikes clear after 5
   workdays with no new one. 3 strikes = **fired**: lose half your money and the rest of the day, then
   you're rehired next morning with no strikes and no suspicion.
 - **Expenses:** paid at the end of each day: living costs ($60, +$10 a week for 10 weeks) plus a joke
   receipt line. Below $0 = overdraft (warning); still below $0 after the next day = **broke**: money
   resets to $0.
-- **Upgrades** (Shop): five office upgrades (`UPGRADES` in `content.js`), bought once.
-- **Goal:** build the custom AI computer ($6,000) in the Shop. That ends stage 1.
+- **Shop** (`content.js`):
+  - **Classes** (`CLASSES`): 5 tiers, taken in order ($50–$500). Each one: +5% chance on every answer
+    for good, and −15 suspicion right away (`CLASS_SUCCESS_BONUS`, `CLASS_SUSPICION_DROP` in `economy.js`).
+  - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once.
+    Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
+    each night, a bonus to review pass chances.
+- **Goal:** build the custom AI computer ($2,500) in the Shop. That ends stage 1.
 - Being fired or going broke adds a letter to the **Termination letters** list (in How to play).
 
-**Balance check:** a Node simulation of three play styles gave, before tuning by real play: careful
-(reads the code at 45% debt) ≈ 59 workdays, never fired; middle ≈ 81 workdays, fired ~2 times;
-reckless (never reads the code) keeps getting fired and doesn't finish.
+**Balance check (v1.1):** target 10–15 minutes, estimated at about 3 seconds per action. A Node
+simulation of three play styles (careful, middle, reckless) finishes in about 9–11 workdays and 290–370
+actions when buying everything in the Shop, or about 7–12 workdays and 185–430 actions when buying
+nothing. Reckless play (never reading the code) gets fired once or twice.
 
 ## Conventions
 

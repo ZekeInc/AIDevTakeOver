@@ -17,8 +17,10 @@ starting suggestion to keep, change or delete.
 - **Goal:** fully automate your job with AI.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
-- **Length:** a short game, about 3–3.5 hours of actual playing time (Pre-AI 90–120 min, AI 30 min,
-  AI with sub-agents 60 min). Stage times will be adjusted after testing.
+- **Length:** about an hour of actual playing time: Pre-AI 10–15 min, AI about 30 min, AI with sub-agents
+  about 15 min. (Shortened after playtesting v1.0: the stage 1 loop got boring.)
+- **Shop:** upgrades that lower suspicion, and **classes**: a repeatable upgrade in tiers. Each class taken
+  raises the success rate and lowers suspicion.
 - **Three stages:**
   1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
      debt are both high, so it is the easiest stage to fail.
@@ -223,11 +225,11 @@ You do these yourself in stage 2, and hand them to sub-agents in stage 3.
 
 | Stage | Name | How the clock moves | How it plays | Time *(proposed)* |
 |---|---|---|---|---|
-| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 90–120 min |
+| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 10–15 min |
 | 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
-| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 60 min |
+| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 15 min |
 
-About 3–3.5 hours in total. These are starting targets, to be adjusted after testing.
+About an hour in total. These are starting targets, to be adjusted after testing.
 
 ### Stage 1: Dev Search
 
@@ -271,7 +273,7 @@ About 3–3.5 hours in total. These are starting targets, to be adjusted after t
 - **Lowering debt in stage 1:** a slow "Read the code" action that cuts debt but pays nothing, so there is a
   real choice between earning and cleaning up, and paying the bills.
 - **Ending:** you build the computer (a short parts-and-assembly scene), and its first words are an apology.
-- **Keeping 90–120 minutes interesting:** this is the longest stage, so bugs should get harder over time,
+- **Keeping it interesting:** bugs should get harder over time,
   new error messages unlock as you go, and expenses rise a little each week.
 
 ### Running joke
