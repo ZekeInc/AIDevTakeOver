@@ -107,9 +107,18 @@
     return effects;
   }
 
+  // Upgrades in each group are bought in the order they are listed in
+  // content.js. Returns the upgrade that must be owned first, or null.
+  function upgradeNeeded(state, upgrade) {
+    const group = Content.UPGRADES.filter((u) => u.group === upgrade.group);
+    const before = group[group.indexOf(upgrade) - 1];
+    return before && !hasUpgrade(state, before.id) ? before : null;
+  }
+
   function buyUpgrade(state, upgradeId) {
     const upgrade = Content.UPGRADES.find((u) => u.id === upgradeId);
     if (!upgrade || hasUpgrade(state, upgradeId)) return { ok: false, reason: 'owned' };
+    if (upgradeNeeded(state, upgrade)) return { ok: false, reason: 'order' };
     if (state.money < upgrade.cost) return { ok: false, reason: 'money' };
     state.money -= upgrade.cost;
     state.upgrades.push(upgradeId);
@@ -491,7 +500,7 @@
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
     copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
-    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, nextClass, takeClass,
+    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextClass, takeClass,
     canBuildAI, buildAI,
   };
 });

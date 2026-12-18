@@ -76,7 +76,8 @@
   //   suspicionMultiplier: suspicion from answers is multiplied by this (several multiply together)
   //   suspicionDecay: suspicion fades this much more each night
   //   reviewPassBonus: added to the pass chance (in %) of every review answer
-  // `group` sorts them in the Shop: 'speed' or 'suspicion'.
+  // `group` sorts them in the Shop: 'speed' or 'suspicion'. Within a group they
+  // must be bought in the order listed here (each one needs the one before it).
   const UPGRADES = [
     { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 40, effect: { autoCopy: true },
       text: 'Error messages are copied for you. No more copy step (saves 5 min a try).' },

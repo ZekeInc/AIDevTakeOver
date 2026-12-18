@@ -526,8 +526,12 @@
       items.appendChild(make('h3', 'shop-group', group[1]));
       for (const upgrade of Content.UPGRADES.filter((u) => u.group === group[0])) {
         const owned = Economy.hasUpgrade(state, upgrade.id);
-        const entry = shopItem(owned ? 'owned' : '', upgrade.name, upgrade.text,
-          owned ? 'Owned' : 'Buy · ' + formatMoney(upgrade.cost), owned || state.money < upgrade.cost);
+        const needed = owned ? null : Economy.upgradeNeeded(state, upgrade); // bought in order
+        let label = 'Buy · ' + formatMoney(upgrade.cost);
+        if (owned) label = 'Owned';
+        else if (needed) label = 'Needs ' + needed.name + ' first';
+        const entry = shopItem(owned ? 'owned' : needed ? 'locked' : '', upgrade.name, upgrade.text,
+          label, owned || !!needed || state.money < upgrade.cost);
         entry.button.dataset.upgrade = upgrade.id;
         items.appendChild(entry.item);
       }
