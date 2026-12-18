@@ -1,0 +1,525 @@
+// The game screen: draws the state from economy.js, handles taps, shows
+// pop-ups and saves. All the rules live in economy.js; this file only asks
+// it to do things and redraws.
+(function () {
+  'use strict';
+
+  const SAVE_KEY = 'ai-dev-take-over-save-v1';       // the saved game
+  const HELP_SEEN_KEY = 'ai-dev-take-over-help-seen'; // show How to play on the first visit only
+  const LONG_DAY_LEFT_MINUTES = 60;  // ask before ending the day with at least this much time left
+  const DIFFICULTY_NAMES = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
+  const BUZZ_FAIL = 60;              // vibration (ms) when a fix fails
+
+  const byId = (id) => document.getElementById(id);
+  const setMessage = UI.message(byId('message'));
+
+  // ---------- Saving ----------
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (saved && saved.saveVersion === Economy.SAVE_VERSION) return saved;
+    } catch (e) { /* no save, or unreadable: start fresh */ }
+    return null;
+  }
+
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* storage full or blocked */ }
+  }
+
+  let state = load() || Economy.newGame();
+  let openBugId = null; // the bug being worked on, or null to show the list
+
+  // ---------- Formatting ----------
+
+  function formatMoney(amount) {
+    const text = '$' + Math.abs(amount).toLocaleString('en-US');
+    return amount < 0 ? '-' + text : text;
+  }
+
+  // Minutes since midnight → "9:05 AM".
+  function formatClock(minuteOfDay) {
+    const hours24 = Math.floor(minuteOfDay / 60) % 24;
+    const minutes = minuteOfDay % 60;
+    const hours12 = hours24 % 12 || 12;
+    return hours12 + ':' + String(minutes).padStart(2, '0') + (hours24 < 12 ? ' AM' : ' PM');
+  }
+
+  // 135 → "2 h 15 min", 120 → "2 h", 45 → "45 min".
+  function formatDuration(minutes) {
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    if (!hours) return rest + ' min';
+    return rest ? hours + ' h ' + rest + ' min' : hours + ' h';
+  }
+
+  // Makes an element with a class and text (text is never treated as HTML).
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  // ---------- Drawing ----------
+
+  // Sets one of the status bars: `fraction` 0–1, `level` adds a warning colour.
+  function setMeter(id, fraction, valueText, level) {
+    const meter = byId(id);
+    meter.querySelector('.fill').style.width = Math.round(Math.min(1, Math.max(0, fraction)) * 100) + '%';
+    meter.querySelector('.meter-value').textContent = valueText;
+    meter.dataset.level = level || '';
+  }
+
+  // Warning level for debt and suspicion: amber from 50%, red from 75%.
+  const meterLevel = (value) => (value >= 75 ? 'high' : value >= 50 ? 'mid' : '');
+
+  function drawStatus() {
+    byId('day').textContent = 'Day ' + state.day + ' · Week ' + Economy.weekOf(state.day);
+    byId('clock').textContent = formatClock(Economy.clockMinute(state));
+    const money = byId('money');
+    money.textContent = formatMoney(state.money);
+    money.classList.toggle('negative', state.money < 0);
+
+    const left = Economy.minutesLeft(state);
+    setMeter('time-meter', left / Economy.WORKDAY_MINUTES, formatDuration(left) + ' left', left < 60 ? 'mid' : '');
+    setMeter('debt-meter', state.debt / Economy.METER_MAX, state.debt + '%', meterLevel(state.debt));
+    const strikes = state.strikes.length
+      ? ' · ' + '✕'.repeat(state.strikes.length) + ' strike' + (state.strikes.length > 1 ? 's' : '')
+      : '';
+    setMeter('suspicion-meter', state.suspicion / Economy.METER_MAX, state.suspicion + '%' + strikes,
+      meterLevel(state.suspicion));
+    const goal = Economy.AI_COMPUTER_COST;
+    setMeter('goal-meter', Math.max(0, state.money) / goal,
+      formatMoney(Math.max(0, state.money)) + ' / ' + formatMoney(goal),
+      state.money >= goal ? 'done' : '');
+  }
+
+  function drawBugList() {
+    const list = byId('bug-list');
+    list.textContent = '';
+    if (!state.bugs.length) {
+      list.appendChild(make('p', 'empty', 'No bugs left today. Suspicious. End the day to get more.'));
+      return;
+    }
+    for (const bug of state.bugs) {
+      const error = Content.ERRORS[bug.error];
+      const item = make('button', 'bug-item');
+      item.dataset.bugId = bug.id;
+      const top = make('span', 'bug-top');
+      top.appendChild(make('span', 'tag', error.source));
+      top.appendChild(make('span', 'tag diff-' + bug.difficulty, DIFFICULTY_NAMES[bug.difficulty]));
+      if (bug.regression) top.appendChild(make('span', 'tag regression', 'Your bug'));
+      if (bug.answers) top.appendChild(make('span', 'tag progress', 'Searched'));
+      else if (bug.copied) top.appendChild(make('span', 'tag progress', 'Copied'));
+      top.appendChild(make('span', 'bug-item-pay', formatMoney(bug.pay)));
+      item.appendChild(top);
+      item.appendChild(make('code', 'bug-item-error', error.text.split('\n')[0]));
+      list.appendChild(item);
+    }
+  }
+
+  function drawAnswer(bug, answer, index) {
+    const minutesFit = Economy.fits(state, answer.minutes);
+    const card = make('button', 'answer');
+    card.dataset.answer = index;
+    card.disabled = !minutesFit;
+    card.appendChild(make('span', 'answer-title', answer.title));
+    card.appendChild(make('span', 'answer-line', answer.line));
+    const stats = make('span', 'answer-stats');
+    stats.appendChild(make('span', 'stat time', formatDuration(answer.minutes)));
+    stats.appendChild(make('span', 'stat chance', Economy.successChance(state, bug, answer) + '% chance'));
+    stats.appendChild(make('span', 'stat debt', '+' + answer.debt + ' debt'));
+    stats.appendChild(make('span', 'stat suspicion', '+' + Economy.answerSuspicion(state, answer) + ' suspicion'));
+    card.appendChild(stats);
+    if (!minutesFit) card.appendChild(make('span', 'answer-line', "Won't fit in today's time."));
+    return card;
+  }
+
+  function drawBugView(bug) {
+    const error = Content.ERRORS[bug.error];
+    byId('bug-source').textContent = error.source;
+    byId('bug-error').textContent = error.text;
+    byId('bug-pay').textContent = DIFFICULTY_NAMES[bug.difficulty] + ' · pays ' + formatMoney(bug.pay)
+      + (bug.regression ? ' (your own bug: half pay)' : '');
+
+    const copyButton = byId('copy-btn');
+    copyButton.disabled = bug.copied;
+    copyButton.textContent = bug.copied
+      ? '✓ Error message copied'
+      : 'Copy error message · ' + formatDuration(Economy.actionMinutes(state, 'copy'));
+
+    const input = byId('search-input');
+    input.textContent = bug.copied ? error.text.split('\n')[0] : 'Paste an error message…';
+    input.classList.toggle('placeholder', !bug.copied);
+
+    const searchButton = byId('search-btn');
+    searchButton.hidden = !!bug.answers;
+    searchButton.disabled = !bug.copied;
+    searchButton.textContent = 'Search · ' + formatDuration(Economy.actionMinutes(state, 'search'));
+
+    const answers = byId('answers');
+    answers.textContent = '';
+    if (bug.answers) {
+      // A made-up result count, steady for each bug.
+      const results = (1000 + bug.id * 37).toLocaleString('en-US') + ',000';
+      answers.appendChild(make('p', 'answers-head', 'About ' + results + ' results'));
+      bug.answers.forEach((answer, index) => answers.appendChild(drawAnswer(bug, answer, index)));
+    }
+  }
+
+  function drawCompleteView() {
+    const view = byId('complete-view');
+    view.textContent = '';
+    view.appendChild(make('h2', '', 'Stage 1 complete'));
+    view.appendChild(make('p', '', 'Your custom AI computer is built. Its first words were an apology.'));
+    view.appendChild(make('p', '', 'Stage 2 (AI) arrives in v2.0.'));
+    view.appendChild(statsList());
+  }
+
+  function drawActions() {
+    const done = state.stageComplete;
+    const readMinutes = Economy.actionMinutes(state, 'readCode');
+    byId('read-code').disabled = done || state.debt <= 0;
+    byId('read-code-note').textContent = formatDuration(readMinutes) + ' · −' + Economy.READ_CODE_DEBT + ' debt';
+    byId('shop-open').disabled = done;
+    byId('shop-note').textContent = Economy.canBuildAI(state) ? 'AI computer ready!' : 'Upgrades';
+    byId('shop-open').classList.toggle('highlight', Economy.canBuildAI(state));
+    byId('end-day').disabled = done;
+    byId('end-day-note').textContent = 'Expenses ' + formatMoney(Economy.livingCost(state.day));
+  }
+
+  function draw() {
+    drawStatus();
+    const bug = openBugId === null ? null : Economy.findBug(state, openBugId);
+    if (!bug) openBugId = null;
+    byId('bug-list').hidden = !!bug || state.stageComplete;
+    byId('bug-view').hidden = !bug || state.stageComplete;
+    byId('complete-view').hidden = !state.stageComplete;
+    if (state.stageComplete) drawCompleteView();
+    else if (bug) drawBugView(bug);
+    else drawBugList();
+    drawActions();
+  }
+
+  // Draws, saves, and sets the message (if given).
+  function update(text, cls) {
+    draw();
+    save();
+    if (text !== undefined) setMessage(text, cls);
+  }
+
+  // ---------- The pop-up for events ----------
+
+  // Shows a pop-up and resolves with the value of the button pressed.
+  //   title:   heading text
+  //   lines:   paragraphs; a line can be a string or { text, cls }
+  //   rows:    optional [[label, value], …] table (receipts, stats)
+  //   buttons: [{ label, value, cls }]; the first is focused
+  //   dismissValue: value for Escape / tapping outside / back. Leave it out for
+  //            pop-ups that need an answer (a review).
+  const dialogModal = byId('dialog-modal');
+  let dialogResolve = null;
+  let dialogDismissValue;
+  const showDialog = UI.popup(dialogModal,
+    () => byId('dialog-buttons').querySelector('button') || dialogModal.querySelector('.rules'),
+    () => {
+      if (dialogDismissValue === undefined) return false; // needs an answer
+      finishDialog(dialogDismissValue);
+      return false; // finishDialog already closed it
+    });
+
+  function finishDialog(value) {
+    const resolve = dialogResolve;
+    dialogResolve = null;
+    showDialog(false);
+    if (resolve) resolve(value);
+  }
+
+  function dialog(options) {
+    byId('dialog-title').textContent = options.title;
+    const body = byId('dialog-body');
+    body.textContent = '';
+    for (const line of options.lines || []) {
+      const isText = typeof line === 'string';
+      body.appendChild(make('p', isText ? '' : line.cls, isText ? line : line.text));
+    }
+    if (options.rows) body.appendChild(rowsTable(options.rows));
+    const buttons = byId('dialog-buttons');
+    buttons.textContent = '';
+    for (const button of options.buttons) {
+      const el = make('button', button.cls || '', button.label);
+      el.addEventListener('click', () => finishDialog(button.value));
+      buttons.appendChild(el);
+    }
+    dialogDismissValue = options.dismissValue;
+    return new Promise((resolve) => {
+      dialogResolve = resolve;
+      showDialog(true, document.activeElement);
+    });
+  }
+
+  function rowsTable(rows) {
+    const table = make('table', 'rows');
+    for (const row of rows) {
+      const tr = make('tr', row[2] || '');
+      tr.appendChild(make('td', '', row[0]));
+      tr.appendChild(make('td', 'num', row[1]));
+      table.appendChild(tr);
+    }
+    return table;
+  }
+
+  function statsList() {
+    return rowsTable([
+      ['Workdays', String(state.day)],
+      ['Bugs fixed', String(state.stats.fixed)],
+      ['Fixes that failed', String(state.stats.failed)],
+      ['Lines of code understood', '0'],
+      ['Production outages', String(state.stats.outages)],
+      ['Times fired', String(state.stats.fired)],
+      ['Times broke', String(state.stats.broke)],
+    ]);
+  }
+
+  // ---------- Events: outages, reviews, firing ----------
+
+  // Shows the events from an action one after another.
+  async function showEvents(events) {
+    for (const event of events) {
+      if (event.kind === 'outage') {
+        await dialog({
+          title: 'Outage',
+          lines: [event.text, { text: 'Tech debt hit 100%. Suspicion jumped, and the panic fix left debt at 70%.', cls: 'bad' }],
+          buttons: [{ label: 'Blame DNS', value: true }],
+          dismissValue: true,
+        });
+      } else if (event.kind === 'review') {
+        await runReview();
+      }
+      update();
+    }
+  }
+
+  async function runReview() {
+    const question = Jokes.REVIEW_QUESTIONS[state.pendingReview];
+    const choice = await dialog({
+      title: 'Surprise performance review',
+      lines: ['Suspicion hit 100%. Your boss wants a word.', { text: question.asks, cls: 'quote' }],
+      buttons: question.answers.map((answer, index) => ({ label: answer.text, value: index, cls: 'choice' })),
+    });
+    const result = Economy.answerReview(state, choice);
+    save();
+    if (result.passed) {
+      await dialog({ title: 'Review passed', lines: [result.line], buttons: [{ label: 'Back to work', value: true }], dismissValue: true });
+      return;
+    }
+    const strikesLeft = Economy.STRIKES_TO_FIRE - state.strikes.length;
+    if (!result.fired) {
+      await dialog({
+        title: 'Review failed',
+        lines: [result.line, { text: strikesLeft + ' more and you\'re fired. Strikes wear off after 5 quiet workdays.', cls: 'bad' }],
+        buttons: [{ label: 'Back to work', value: true }],
+        dismissValue: true,
+      });
+      return;
+    }
+    openBugId = null;
+    await dialog({
+      title: 'You\'re fired',
+      lines: [{ text: result.letter, cls: 'quote' }, 'You lost half your money and the rest of today.', result.rehired],
+      buttons: [{ label: 'Start tomorrow', value: true }],
+      dismissValue: true,
+    });
+    await endDay(true); // straight on to the next morning
+  }
+
+  // ---------- Actions ----------
+
+  function outOfTime() {
+    setMessage(Jokes.OUT_OF_TIME[Math.floor(Math.random() * Jokes.OUT_OF_TIME.length)], 'bad');
+  }
+
+  byId('bug-list').addEventListener('click', (event) => {
+    const item = event.target.closest('.bug-item');
+    if (!item) return;
+    openBugId = Number(item.dataset.bugId);
+    update('');
+    byId('bug-back').focus();
+  });
+
+  byId('bug-back').addEventListener('click', () => {
+    openBugId = null;
+    update('');
+  });
+
+  byId('copy-btn').addEventListener('click', () => {
+    const result = Economy.copyError(state, openBugId);
+    if (result.reason === 'time') return outOfTime();
+    if (result.ok) update('Copied. You did not read it.');
+    byId('search-btn').focus();
+  });
+
+  byId('search-btn').addEventListener('click', () => {
+    const result = Economy.search(state, openBugId);
+    if (result.reason === 'time') return outOfTime();
+    if (result.ok) update('Pick an answer. You get its debt and suspicion either way.');
+    const first = byId('answers').querySelector('.answer:not([disabled])');
+    if (first) first.focus();
+  });
+
+  byId('answers').addEventListener('click', async (event) => {
+    const card = event.target.closest('.answer');
+    if (!card || card.disabled) return;
+    const bugId = openBugId;
+    const result = Economy.chooseAnswer(state, bugId, Number(card.dataset.answer));
+    if (result.reason === 'time') return outOfTime();
+    if (!result.ok) return;
+    if (result.fixed) {
+      openBugId = null; // back to the list
+      update(result.line + ' +' + formatMoney(result.pay), 'good');
+    } else {
+      UI.buzz(BUZZ_FAIL);
+      update(result.line, 'bad');
+      byId('copy-btn').focus();
+    }
+    await showEvents(result.events);
+    if (Economy.canBuildAI(state) && !state.stageComplete) {
+      setMessage('You can afford the AI computer. Open the Shop.', 'good');
+    }
+  });
+
+  byId('read-code').addEventListener('click', () => {
+    const result = Economy.readCode(state);
+    if (result.reason === 'time') return outOfTime();
+    if (result.ok) update(result.line + ' −' + Economy.READ_CODE_DEBT + ' debt.', 'good');
+  });
+
+  byId('end-day').addEventListener('click', () => {
+    if (state.pendingReview !== null) return;
+    const left = Economy.minutesLeft(state);
+    if (left >= LONG_DAY_LEFT_MINUTES && !confirm('End the day with ' + formatDuration(left) + ' left?')) return;
+    endDay(false);
+  });
+
+  // Ends the day and shows the summary. `afterFiring`: the day was already lost.
+  async function endDay(afterFiring) {
+    const summary = Economy.endDay(state);
+    if (!summary.ok) return;
+    openBugId = null;
+    update('');
+    const rows = [['Earned today', formatMoney(summary.earned)]];
+    for (const row of summary.receipt) rows.push([row[0], '−' + formatMoney(row[1])]);
+    rows.push(['Money now', formatMoney(state.money), 'total']);
+    const lines = afterFiring ? [] : [summary.line];
+    if (summary.warning) lines.push({ text: 'You couldn\'t cover today\'s expenses. You\'re in overdraft: earn enough tomorrow or you go broke.', cls: 'bad' });
+    if (summary.newBugs.regressions) {
+      lines.push(summary.newBugs.regressions + ' of the new bugs are your own (tech debt). They pay half.');
+    }
+    if (summary.weekStarted) lines.push('New week. Daily expenses are now ' + formatMoney(summary.nextLivingCost) + '.');
+    await dialog({
+      title: 'Day ' + summary.day + ' is over',
+      lines,
+      rows,
+      buttons: [{ label: 'Start day ' + state.day, value: true }],
+      dismissValue: true,
+    });
+    if (summary.broke) {
+      await dialog({
+        title: 'You\'re broke',
+        lines: [{ text: summary.letter, cls: 'quote' }, 'Your debts were written off and you start again from $0.', summary.freshStart],
+        buttons: [{ label: 'Back to work', value: true }],
+        dismissValue: true,
+      });
+    }
+    update(afterFiring ? 'First day back. Nobody mentions it.' : 'Good morning. ' + state.bugs.length + ' bugs waiting.');
+  }
+
+  // ---------- Shop ----------
+
+  const showShop = UI.popup(byId('shop-modal'), byId('shop-close'));
+
+  function drawShop() {
+    byId('shop-money').textContent = 'You have ' + formatMoney(state.money) + '.';
+    const items = byId('shop-items');
+    items.textContent = '';
+    const goal = make('div', 'shop-item goal');
+    goal.appendChild(make('span', 'shop-name', 'Custom AI computer'));
+    goal.appendChild(make('span', 'shop-text', 'Build your own AI to do your job. Ends stage 1.'));
+    const buildButton = make('button', 'buy', 'Build · ' + formatMoney(Economy.AI_COMPUTER_COST));
+    buildButton.dataset.build = '1';
+    buildButton.disabled = !Economy.canBuildAI(state);
+    goal.appendChild(buildButton);
+    items.appendChild(goal);
+    for (const upgrade of Content.UPGRADES) {
+      const owned = Economy.hasUpgrade(state, upgrade.id);
+      const item = make('div', 'shop-item' + (owned ? ' owned' : ''));
+      item.appendChild(make('span', 'shop-name', upgrade.name));
+      item.appendChild(make('span', 'shop-text', upgrade.text));
+      const buy = make('button', 'buy', owned ? 'Owned' : 'Buy · ' + formatMoney(upgrade.cost));
+      buy.dataset.upgrade = upgrade.id;
+      buy.disabled = owned || state.money < upgrade.cost;
+      item.appendChild(buy);
+      items.appendChild(item);
+    }
+  }
+
+  byId('shop-open').addEventListener('click', () => { drawShop(); showShop(true); });
+  byId('shop-close').addEventListener('click', () => showShop(false));
+
+  byId('shop-items').addEventListener('click', async (event) => {
+    const button = event.target.closest('button.buy');
+    if (!button || button.disabled) return;
+    if (button.dataset.upgrade) {
+      const result = Economy.buyUpgrade(state, button.dataset.upgrade);
+      if (result.ok) { update('Bought: ' + result.upgrade.name + '.', 'good'); drawShop(); }
+      return;
+    }
+    if (!confirm('Spend ' + formatMoney(Economy.AI_COMPUTER_COST) + ' on the AI computer and finish stage 1?')) return;
+    if (!Economy.buildAI(state).ok) return;
+    showShop(false);
+    openBugId = null;
+    update('');
+    await dialog({
+      title: 'You built an AI',
+      lines: ['Graphics card, power supply, a lot of zip ties. You press the power button.',
+        { text: '"I\'m so sorry. How can I help?"', cls: 'quote' }, 'Stage 1 complete. Stage 2 (AI) arrives in v2.0.'],
+      buttons: [{ label: 'Nice', value: true }],
+      dismissValue: true,
+    });
+  });
+
+  // ---------- How to play, letters, Start over ----------
+
+  const showHelp = UI.popup(byId('help-modal'), () => byId('help-modal').querySelector('.rules'));
+  byId('help-modal').querySelector('.rules').tabIndex = -1;
+
+  function drawLetters() {
+    byId('letters').hidden = !state.letters.length;
+    const list = byId('letters-list');
+    list.textContent = '';
+    for (const letter of state.letters) {
+      list.appendChild(make('li', '', 'Day ' + letter.day + ': ' + letter.text));
+    }
+  }
+
+  byId('help-open').addEventListener('click', () => { drawLetters(); showHelp(true); });
+  byId('help-close').addEventListener('click', () => showHelp(false));
+
+  byId('restart').addEventListener('click', () => {
+    if (!confirm('Start over from day 1? Your progress and letters will be lost.')) return;
+    state = Economy.newGame();
+    openBugId = null;
+    showHelp(false);
+    update('Day 1. You start your new contract.');
+  });
+
+  // ---------- Start ----------
+
+  draw();
+  if (state.pendingReview !== null) runReview().then(() => update()); // closed mid-review
+  let helpSeen = false;
+  try { helpSeen = !!localStorage.getItem(HELP_SEEN_KEY); localStorage.setItem(HELP_SEEN_KEY, '1'); } catch (e) { /* ignore */ }
+  if (!helpSeen) { drawLetters(); showHelp(true, byId('help-open')); }
+  else setMessage(state.stageComplete ? '' : 'Pick a bug to start.');
+})();

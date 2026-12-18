@@ -1,0 +1,66 @@
+// Service worker: caches the app so it works offline once installed.
+// Adapted from Memory Games. CACHE names the app's version (see VERSION in
+// ui.js and "Versions" in CLAUDE.md): change both together for every release,
+// so phones pick it up. The app shares zekeinc.github.io with the sister apps,
+// so only caches starting with CACHE_PREFIX are ever deleted here.
+const CACHE_PREFIX = 'ai-dev-take-over-';
+const CACHE = CACHE_PREFIX + 'v1.0';
+const FILES = [
+  './',
+  'index.html',
+  'style.css',
+  'theme.js',
+  'ui.js',
+  'content.js',
+  'jokes.js',
+  'economy.js',
+  'game-app.js',
+  'manifest.webmanifest',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+// Network first so updates show up when online; fall back to the cache offline.
+// 'no-cache' makes the browser check with the server instead of reusing a
+// stale copy from its own HTTP cache, so a new page never gets old files.
+// On a weak connection, the cached copy is used if the network hasn't answered
+// within TIMEOUT_MS (the network copy is still saved for next time).
+const TIMEOUT_MS = 3000;
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  let saving;
+  const network = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    .then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        saving = caches.open(CACHE).then((cache) => cache.put(req, copy));
+      }
+      return response;
+    });
+  event.waitUntil(network.then(() => saving, () => {}));
+  const cached = () => caches.match(req, { ignoreSearch: true });
+  const slow = new Promise((resolve) => setTimeout(resolve, TIMEOUT_MS)).then(cached);
+  event.respondWith(
+    Promise.race([network, slow.then((r) => r || network)])
+      .catch(() => cached().then((r) => r || network))
+  );
+});

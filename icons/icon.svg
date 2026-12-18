@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: a monitor showing code with an error line. Source for the PNGs. -->
+  <rect width="512" height="512" rx="96" fill="#12151c"/>
+  <rect x="86" y="110" width="340" height="230" rx="22" fill="none" stroke="#7ea6ff" stroke-width="22"/>
+  <path d="M206 392h100M256 340v52" stroke="#7ea6ff" stroke-width="22" stroke-linecap="round"/>
+  <path d="M190 180l-40 45 40 45M322 180l40 45-40 45" fill="none" stroke="#e6e9ef" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M276 172l-40 106" stroke="#c0694e" stroke-width="20" stroke-linecap="round"/>
+</svg>
