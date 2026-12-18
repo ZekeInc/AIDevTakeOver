@@ -18,9 +18,15 @@ starting suggestion to keep, change or delete.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
 - **Length:** a short game, 4–6 hours of actual playing time.
-- **Stage 1 has no AI:** you use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
-  debt are both high, so it is the easiest stage to fail.
-- **The AI:** arrives after stage 1. One character who stays with you from then on. You use it to send agents to do your work.
+- **Three stages:**
+  1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
+     debt are both high, so it is the easiest stage to fail.
+  2. **AI:** you have the AI and use it yourself.
+  3. **AI with sub-agents:** you set everything up, and the day (or days) runs on its own.
+- **The clock:** in Pre-AI and AI, your actions move the clock forward. In AI with sub-agents, you set up and
+  the days run.
+- **The AI:** arrives in stage 2. One character who stays with you from then on. In stage 3 you use it to
+  send sub-agents to do your work.
 - **Meters:** both tech debt and suspicion.
 - **Time:** every action costs time, and you only get so much time per day. Each action and each answer
   type takes a different amount of time.
@@ -42,7 +48,7 @@ The main progress bar is **Job automated: 0% → 100%**.
 ## Core loop *(proposed)*
 
 1. Pick a bug from your list
-2. Get a fix you don't understand (from Dev Search in stage 1, then from the AI and its agents)
+2. Get a fix you don't understand (from Dev Search, then the AI, then the AI's sub-agents)
 3. Each fixed bug pays **money**
 4. Money buys agents, office gear and upgrades
 5. You tell the AI which duty each agent works on → fewer taps, more output
@@ -71,8 +77,11 @@ Ideas *(proposed)*:
 - A workday is **8 hours** on a clock at the top of the screen. When it runs out, the day ends and your
   expenses are due.
 - You can't start an action that won't fit in what's left of the day.
-- Agents don't use your time; they cost money instead. That is the point of them: your time is fixed, so
-  buying agents is the only way to fix more bugs per day, and it raises your expenses.
+- **Stages 1 and 2:** the clock only moves when you act. Nothing happens while you think.
+- **Stage 3:** you set up the sub-agents, then press **Run day**. The clock runs on its own *(proposed: one
+  workday in about a minute, with a speed button)*, and you can let several days run back to back.
+- Sub-agents don't use your time; they cost money instead. Your time is fixed, so they are the only way to
+  fix more bugs per day, and they raise your expenses.
 - Upgrades can make actions faster (a second monitor cuts searching time) but never add hours to the day.
   Joke option: a late-game "Work through lunch" upgrade adds 30 minutes and some suspicion.
 
@@ -103,7 +112,7 @@ is a way to lose.
 Ideas *(proposed)*:
 
 - Paid at the end of each workday: **living costs** (a flat amount) + **AI subscription** (from stage 2) +
-  **AI usage** (more for each agent and each model upgrade).
+  **AI usage** (more for each AI request in stage 2, and for each sub-agent and model upgrade in stage 3).
 - Stage 1 has living costs only. It's tight but survivable, so saving up for the subscription is the goal.
 - Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
   everything" from being the right answer.
@@ -143,54 +152,64 @@ back: HR's AI rehires you, because your résumé was also written by AI.
 - Letter ideas: "We are letting you go. We are keeping your agents." / "Your replacement started this
   morning. It is also your AI." / "Your exit interview will be conducted by a chatbot."
 
-## The AI and its agents *(proposed)*
+## The AI and its sub-agents *(proposed)*
 
 The AI is the main character besides you. It talks in a chat box on your monitor, gives hints, comments
 on events and delivers most of the jokes. Its attitude changes as it takes over:
 
-| Job automated | Attitude |
+| When | Attitude |
 |---|---|
-| 0–15% (from stage 2) | Eager and apologetic. Wrong a lot, very sorry about it |
-| 15–40% | Helpful. Starts finishing your sentences |
-| 40–70% | Confident. Says "we" about your work |
-| 70–95% | In charge. Assigns *you* tasks |
-| 100% | Content. Suggests you take up a hobby |
+| Start of stage 2 | Eager and apologetic. Wrong a lot, very sorry about it |
+| Late stage 2 | Confident. Says "we" about your work |
+| Start of stage 3 | In charge. Starts managing the sub-agents, and you |
+| End of stage 3 | Content. Suggests you take up a hobby |
 
-**How agents work**
+**Stage 2: using the AI**
 
-- You hire agents with money. Each one costs more than the last.
-- You send each agent to a duty, and can move it at any time.
-- The first agent on a duty does it slowly and you can still help by tapping. More agents do it faster.
-- A duty is **automated** once it has enough agents. Its share is then added to Job automated.
-- Agents on code add tech debt. Agents on people duties (standup, email, meetings) can add suspicion.
+- Same flow as stage 1, but you paste the error into the AI instead of Dev Search.
+- AI answers are faster and more likely to work than Dev Search's, but each request adds to AI usage, which
+  raises expenses. The same idea of answer types applies, with AI flavour (confident and wrong, rewrites
+  the whole project, "As an AI I can't access your code, but…").
+- You start taking on duties beyond bugs (see **Duties**), each one more work the AI can help with.
 
-The choice that keeps this interesting: you never have quite enough agents, so which part of your job do
-you give up next?
+**Stage 3: sub-agents**
 
-## Duties to automate *(proposed)*
+- You hire sub-agents with money. Each costs more than the last and adds to daily expenses.
+- Before running the day, you assign each sub-agent to a duty and set any rules (*proposed:* how careful
+  vs. fast they are, which trades speed for debt and suspicion).
+- Press **Run day** and watch. Events can pause the day and ask for a decision.
+- A duty is **automated** once it has enough sub-agents. Its share is added to Job automated.
+- Sub-agents on code add tech debt. Sub-agents on people duties (standup, email, meetings) can add suspicion.
 
-| Duty | By hand (active) | With agents (idle) | Share of job |
+The choice that keeps this interesting: you can never afford quite enough sub-agents, so which part of your
+job do you give up next?
+
+## Duties *(proposed)*
+
+You do these yourself in stage 2, and hand them to sub-agents in stage 3.
+
+| Duty | By hand, with the AI (stage 2) | Sub-agents (stage 3) | Share of job |
 |---|---|---|---|
-| Writing code | Tap to paste | Agents write constantly | 25% |
-| Testing | Tap "Works on my machine" | Agents write tests that always pass | 15% |
-| Fixing bugs | Tap bugs as they appear | Agents fix bugs, sometimes add two | 15% |
+| Fixing bugs | Paste the error, pick an answer | Sub-agents fix bugs, sometimes add two | 25% |
+| Testing | Tap "Works on my machine" | Sub-agents write tests that always pass | 15% |
+| Code review | Tap "Looks good to me" | Sub-agents approve each other's code | 15% |
 | Email | Pick a reply | Auto-reply: "Per my last email" | 10% |
 | Daily standup | Pick a believable update | AI voice clone gives the update | 10% |
-| Code review | Tap "Looks good to me" | Agents approve each other's code | 10% |
 | Meetings | Tap to look awake | Looping video of you nodding | 10% |
+| Writing new features | Ask the AI, paste the result | Sub-agents ship features nobody asked for | 10% |
 | Performance review | Answer your boss | Your AI talks to your boss's AI | 5% |
 
-## Stages *(proposed)*
+## Stages
+
+**Decided:** three stages, Pre-AI, AI, and AI with sub-agents.
+
+| Stage | Name | How the clock moves | How it plays | Time *(proposed)* |
+|---|---|---|---|---|
+| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can buy the AI subscription | 45 min |
+| 2 | AI | Your actions | Use the AI yourself. More duties, rising AI expenses. Ends when you can afford your first sub-agent *(proposed)* | 90 min |
+| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 2.5 h |
 
 About 4.5 hours in total, leaving room for slower players within the 4–6 hour goal.
-
-| Stage | Title | Automated | Time | How it plays |
-|---|---|---|---|---|
-| 1 | New contractor | 0% | 20 min | No AI. Fix bugs with Dev Search. Ends when you buy the AI subscription |
-| 2 | Junior developer | 0–40% | 40 min | Meet the AI. Hire agents and send them to duties |
-| 3 | Senior developer | 40–70% | 75 min | Choose what to give up next |
-| 4 | "10x engineer" | 70–95% | 90 min | Mostly idle. Step in for events and big choices |
-| 5 | Nothing left to do | 95–100% | 45 min | Automate the performance review, reach the ending |
 
 ### Stage 1: Dev Search
 
@@ -242,7 +261,7 @@ You are promoted the whole way and never learn to code.
 
 ## Upgrades *(proposed)*
 
-**AI model** (makes every agent faster; the AI character announces each one proudly)
+**AI model** (stages 2–3, makes the AI and every sub-agent faster; the AI character announces each one proudly)
 
 | Model | Joke |
 |---|---|
@@ -297,7 +316,8 @@ Ending joke ideas:
 
 The game is only 4–6 hours long, so time away must not finish it for the player.
 
-- Agents keep earning while the app is closed, at half speed, for up to 1 hour.
+- In stage 3 only, running days keep going while the app is closed, at half speed, for up to 1 hour.
+- In stages 1 and 2 nothing happens while away, since the clock only moves when you act.
 - Job automated never rises while away; the player has to make those choices.
 - On return, a "While you were out" pop-up lists what the agents did, with jokes.
 - Debt and suspicion can rise while away, but outages and reviews wait for you. You can't be fired while away.
@@ -309,7 +329,7 @@ Portrait phone first:
 1. Top: money, lines per second, Job automated bar
 2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
 3. Meters: tech debt and suspicion
-4. Bottom: Duties (send agents) / Upgrades tabs
+4. Bottom: Bugs / Duties / Upgrades tabs (Duties is where sub-agents are assigned in stage 3)
 
 ## Coding standards
 
@@ -343,7 +363,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
   offline earnings on return.
 - **Scrolling:** the page still shouldn't scroll, but the shop list will need to scroll inside its panel.
 - **Manifest `id`:** `/AIDevTakeOver/` if hosted on GitHub Pages. Never change it once people have installed the app.
-- **Versions:** "major = new game added" doesn't fit a single game. Suggest major = new stage or system.
+- **Versions:** "major = new game added" doesn't fit a single game. Suggest major = new stage (1.0 = Pre-AI, 2.0 = AI, 3.0 = sub-agents).
 - **Shared storage:** if hosted on `zekeinc.github.io`, it shares storage with the sister apps. Prefix
   save keys and cache names with `ai-dev-take-over-`. Keep the `theme` key shared, as they do.
 
@@ -361,12 +381,11 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 ## Build order *(proposed)*
 
 1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, workday clock, expenses, saving
-2. The AI's chat box, hiring agents, sending agents to duties, and the Job automated bar
-3. Bugs, outages and cleanup upgrades
-4. Surprise reviews, random events and getting fired
-5. The ending
-6. Offline earnings and the "While you were out" pop-up
-7. Balancing to 4–6 hours. Jokes are added all the way through
+2. **v2.0** Stage 2: the AI's chat box, AI answers, AI usage expenses, duties
+3. **v3.0** Stage 3: sub-agents, assigning duties, Run day, Job automated bar, the ending
+4. Getting fired, going broke, random events (added to each stage as it is built)
+5. Offline progress in stage 3 and the "While you were out" pop-up
+6. Balancing to 4–6 hours. Jokes are added all the way through
 
 ## Open questions
 
@@ -375,6 +394,4 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 - [ ] After being fired, where do you restart: the last automated duty, the start of the stage, or the very
   beginning?
 - [ ] Do three strikes still apply in stage 1, or fewer, since it should be the easiest stage to fail?
-- [ ] Workdays in the idle stages: do they advance on their own in real time (e.g. one workday every few
-  minutes), or only when you press **End day**? This decides how idle works with time and expenses.
 - [ ] How many workdays should a full run take (sets the bug pay and expense numbers)?
