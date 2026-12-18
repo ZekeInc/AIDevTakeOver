@@ -17,16 +17,19 @@ starting suggestion to keep, change or delete.
 - **Goal:** fully automate your job with AI.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
-- **Length:** a short game, 4–6 hours of actual playing time.
+- **Length:** a short game, about 3–3.5 hours of actual playing time (Pre-AI 90–120 min, AI 30 min,
+  AI with sub-agents 60 min).
 - **Three stages:**
   1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
      debt are both high, so it is the easiest stage to fail.
-  2. **AI:** you have the AI and use it yourself.
+     Ends when you can afford to build a **custom AI computer**.
+  2. **AI:** you have built your own AI and use it yourself. You upgrade its **speed**, **efficiency** and
+     **accuracy** (several tiers each, paid up front). Ends when the AI is upgraded enough to use sub-agents.
   3. **AI with sub-agents:** you set everything up, and the day (or days) runs on its own.
 - **The clock:** in Pre-AI and AI, your actions move the clock forward. In AI with sub-agents, you set up and
   the days run.
-- **The AI:** arrives in stage 2. One character who stays with you from then on. In stage 3 you use it to
-  send sub-agents to do your work.
+- **The AI:** you don't meet it, you **build** it, at the start of stage 2. It stays with you from then on.
+  In stage 3 you use it to send sub-agents to do your work.
 - **Meters:** both tech debt and suspicion.
 - **Time:** every action costs time, and you only get so much time per day. Each action and each answer
   type takes a different amount of time.
@@ -111,9 +114,9 @@ is a way to lose.
 
 Ideas *(proposed)*:
 
-- Paid at the end of each workday: **living costs** (a flat amount) + **AI subscription** (from stage 2) +
+- Paid at the end of each workday: **living costs** (a flat amount) + **power bill** for the AI computer (from stage 2) +
   **AI usage** (more for each AI request in stage 2, and for each sub-agent and model upgrade in stage 3).
-- Stage 1 has living costs only. It's tight but survivable, so saving up for the subscription is the goal.
+- Stage 1 has living costs only. It's tight but survivable, so saving up for the AI computer is the goal.
 - Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
   everything" from being the right answer.
 - The end-of-day summary shows money earned vs. the bill, with the AI's usage line as a joke itemized
@@ -123,7 +126,7 @@ Ideas *(proposed)*:
 
 - Can't pay → you go into **overdraft** (money below zero) and get a warning.
 - Still in overdraft at the end of the **next** workday → you lose.
-- Losing jokes: your AI subscription is cancelled mid-sentence; a "Bankruptcy notices" set alongside the
+- Losing jokes: the power company cuts off your AI mid-sentence; a "Bankruptcy notices" set alongside the
   termination letters; your agents are repossessed and go to work for a competitor.
 
 ## Getting fired *(proposed)*
@@ -159,7 +162,7 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 
 | When | Attitude |
 |---|---|
-| Start of stage 2 | Eager and apologetic. Wrong a lot, very sorry about it |
+| Just built (start of stage 2) | Eager and apologetic. Wrong a lot, very sorry about it |
 | Late stage 2 | Confident. Says "we" about your work |
 | Start of stage 3 | In charge. Starts managing the sub-agents, and you |
 | End of stage 3 | Content. Suggests you take up a hobby |
@@ -168,9 +171,24 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 
 - Same flow as stage 1, but you paste the error into the AI instead of Dev Search.
 - AI answers are faster and more likely to work than Dev Search's, but each request adds to AI usage, which
-  raises expenses. The same idea of answer types applies, with AI flavour (confident and wrong, rewrites
+  raises expenses. Upgrades (below) improve all of this. The same idea of answer types applies, with AI flavour (confident and wrong, rewrites
   the whole project, "As an AI I can't access your code, but…").
 - You start taking on duties beyond bugs (see **Duties**), each one more work the AI can help with.
+
+**Stage 2: AI upgrades**
+
+**Decided:** upgrade the AI's speed, efficiency and accuracy, in several tiers each, each tier paid up front.
+The stage ends when the AI is upgraded enough to use sub-agents.
+
+| Track | Effect *(proposed)* |
+|---|---|
+| Speed | AI actions take less of your workday time |
+| Efficiency | Each AI request costs less in AI usage (lower expenses) |
+| Accuracy | Higher success chance, and less tech debt per answer |
+
+*(proposed)* Five tiers per track, each costing much more than the last. Sub-agents unlock once every track
+reaches tier 3, so you can't skip one. The tiers can be computer parts with jokes: a used graphics card from
+a crypto miner, RGB lighting (+0% performance, +10% confidence), a liquid cooler, a second power supply.
 
 **Stage 3: sub-agents**
 
@@ -205,11 +223,11 @@ You do these yourself in stage 2, and hand them to sub-agents in stage 3.
 
 | Stage | Name | How the clock moves | How it plays | Time *(proposed)* |
 |---|---|---|---|---|
-| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can buy the AI subscription | 45 min |
-| 2 | AI | Your actions | Use the AI yourself. More duties, rising AI expenses. Ends when you can afford your first sub-agent *(proposed)* | 90 min |
-| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 2.5 h |
+| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 90–120 min |
+| 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
+| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 60 min |
 
-About 4.5 hours in total, leaving room for slower players within the 4–6 hour goal.
+About 3–3.5 hours in total.
 
 ### Stage 1: Dev Search
 
@@ -221,7 +239,7 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
 - Error messages are real and repeat. The answers are random.
 - The higher your tech debt, the lower every answer's success chance.
 - No AI in this stage. Suspicion and tech debt run high, so it is the easiest stage to fail.
-- The stage ends when you have enough money to buy an **AI subscription**.
+- The stage ends when you can afford to build a **custom AI computer**.
 
 **Ideas** *(proposed)*:
 
@@ -252,8 +270,9 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
   - `IndentationError: unexpected indent`
 - **Lowering debt in stage 1:** a slow "Read the code" action that cuts debt but pays nothing, so there is a
   real choice between earning and cleaning up, and paying the bills.
-- **Ending:** buying the subscription changes Dev Search's top result into an AI answer, and the AI
-  introduces itself.
+- **Ending:** you build the computer (a short parts-and-assembly scene), and its first words are an apology.
+- **Keeping 90–120 minutes interesting:** this is the longest stage, so bugs should get harder over time,
+  new error messages unlock as you go, and expenses rise a little each week.
 
 ### Running joke
 
@@ -261,15 +280,7 @@ You are promoted the whole way and never learn to code.
 
 ## Upgrades *(proposed)*
 
-**AI model** (stages 2–3, makes the AI and every sub-agent faster; the AI character announces each one proudly)
-
-| Model | Joke |
-|---|---|
-| Free tier | Apologizes, then repeats the mistake |
-| Pro | The same mistakes, faster |
-| Max | Deleted the failing tests. Tests now pass |
-| Enterprise | Now with a logo your boss recognizes |
-| Agents that manage agents | Middle management, automated |
+**AI upgrades** (stage 2): speed, efficiency and accuracy tiers (see **Stage 2: AI upgrades**).
 
 **Office gear** (stronger taps): coffee, second monitor, mechanical keyboard, noise-canceling headphones.
 
@@ -277,7 +288,7 @@ You are promoted the whole way and never learn to code.
 
 **Cleanup** (lowers tech debt): refactor sprint, ask the AI to fix the AI, rename it "legacy code".
 
-Prices come later. Set them by simulating a run in Node and adjusting until it lands in 4–6 hours.
+Prices come later. Set them by simulating a run in Node and adjusting until each stage lands in its time.
 
 ## Random events *(proposed)*
 
@@ -314,7 +325,7 @@ Ending joke ideas:
 
 ## Idle and offline progress *(proposed)*
 
-The game is only 4–6 hours long, so time away must not finish it for the player.
+The game is only about 3 hours long, so time away must not finish it for the player.
 
 - In stage 3 only, running days keep going while the app is closed, at half speed, for up to 1 hour.
 - In stages 1 and 2 nothing happens while away, since the clock only moves when you act.
@@ -381,11 +392,11 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 ## Build order *(proposed)*
 
 1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, workday clock, expenses, saving
-2. **v2.0** Stage 2: the AI's chat box, AI answers, AI usage expenses, duties
+2. **v2.0** Stage 2: building the AI, its chat box, AI answers, upgrade tiers, power bill, duties
 3. **v3.0** Stage 3: sub-agents, assigning duties, Run day, Job automated bar, the ending
 4. Getting fired, going broke, random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
-6. Balancing to 4–6 hours. Jokes are added all the way through
+6. Balancing each stage to its time. Jokes are added all the way through
 
 ## Open questions
 
