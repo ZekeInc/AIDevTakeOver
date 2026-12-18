@@ -79,9 +79,9 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
 - Being fired or going broke adds a letter to the **Termination letters** list (in How to play).
 
 **Balance check (v1.1):** target 10–15 minutes, estimated at about 3 seconds per action. A Node
-simulation of three play styles (careful, middle, reckless) finishes in about 8–11 workdays and 240–370
-actions when buying everything in the Shop, or about 4–12 workdays and 100–430 actions when buying
-nothing. Reckless play (never reading the code) gets fired about once.
+simulation of three play styles (careful, middle, reckless) finishes in about 9–11 workdays and 290–370
+actions when buying everything in the Shop, or about 7–12 workdays and 185–430 actions when buying
+nothing. Reckless play (never reading the code) gets fired once or twice.
 
 ## Conventions
 
