@@ -23,8 +23,9 @@
   const WORKDAY_MINUTES = 8 * 60;    // ...and lasts 8 hours (to 5:00 PM)
   const DAYS_PER_WEEK = 5;           // expenses rise once per work week
 
-  const OPEN_BUGS_TARGET = 8;        // each morning, the list is topped up to this
-  const MAX_OPEN_BUGS = 12;          // ...plus regressions from tech debt, up to this
+  const OPEN_BUGS_TARGET = 12;       // each morning, the list is topped up to this
+  const MAX_OPEN_BUGS = 16;          // ...plus regressions from tech debt, up to this
+  const MIDDAY_BUGS = 4;             // if the list runs out during the day, this many more arrive
   const DEBT_PER_REGRESSION = 25;    // each 25% debt adds one regression each morning
   const REGRESSION_PAY_SHARE = 0.5;  // fixing your own bugs pays half
 
@@ -41,7 +42,8 @@
 
   const ANSWERS_PER_SEARCH = 3;
   const DEBT_SUCCESS_PENALTY = 0.4;       // shown chance = base - debt × this...
-  const DIFFICULTY_SUCCESS_PENALTY = 5;   // ...minus this for each difficulty above easy
+  // ...minus this by difficulty (1 Easy, 2 Medium, 3 Hard), in %.
+  const DIFFICULTY_SUCCESS_PENALTY = { 1: 0, 2: 10, 3: 25 };
   const SUCCESS_MIN = 5;                  // the shown chance never goes outside 5–95%
   const SUCCESS_MAX = 95;
 
@@ -63,7 +65,7 @@
   const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance...
   const CLASS_SUSPICION_DROP = 15;        // ...and lowers suspicion by this much right away
 
-  const AI_COMPUTER_COST = 2500;          // stage 1 goal: build a custom AI computer
+  const AI_COMPUTER_COST = 2000;          // stage 1 goal: build a custom AI computer
 
   // ---------- Small helpers ----------
 
@@ -233,9 +235,14 @@
 
   // ---------- Fixing a bug ----------
 
+  // With the auto-copy upgrade (Learn Ctrl+C), every error message counts as
+  // copied already: the copy step and its time are gone.
+  const autoCopy = (state) => !!upgradeEffects(state).autoCopy;
+  const isCopied = (state, bug) => bug.copied || autoCopy(state);
+
   function copyError(state, bugId) {
     const bug = findBug(state, bugId);
-    if (!bug || bug.copied || blocked(state)) return { ok: false };
+    if (!bug || isCopied(state, bug) || blocked(state)) return { ok: false };
     if (!spend(state, actionMinutes(state, 'copy'))) return { ok: false, reason: 'time' };
     bug.copied = true;
     return { ok: true };
@@ -258,7 +265,7 @@
   function search(state, bugId, rand) {
     rand = rand || Math.random;
     const bug = findBug(state, bugId);
-    if (!bug || !bug.copied || bug.answers || blocked(state)) return { ok: false };
+    if (!bug || !isCopied(state, bug) || bug.answers || blocked(state)) return { ok: false };
     if (!spend(state, actionMinutes(state, 'search'))) return { ok: false, reason: 'time' };
     // Pick different answer types at random (no sponsored results with the ad blocker).
     const types = Content.ANSWER_TYPES.filter(
@@ -278,7 +285,7 @@
     const chance = answer.baseSuccess
       + state.classTier * CLASS_SUCCESS_BONUS
       - state.debt * DEBT_SUCCESS_PENALTY
-      - (bug.difficulty - 1) * DIFFICULTY_SUCCESS_PENALTY;
+      - DIFFICULTY_SUCCESS_PENALTY[bug.difficulty];
     return Math.round(clamp(chance, SUCCESS_MIN, SUCCESS_MAX));
   }
 
@@ -314,6 +321,7 @@
     if (!spend(state, answer.minutes)) return { ok: false, reason: 'time' };
 
     const chance = successChance(state, bug, answer); // before this answer's debt lands
+    let moreBugs = false;
     const fixed = rand() * 100 < chance;
     state.debt = Math.min(METER_MAX, state.debt + answer.debt);
     state.suspicion = Math.min(METER_MAX, state.suspicion + answerSuspicion(state, answer));
@@ -323,13 +331,18 @@
       state.earnedToday += bug.pay;
       state.bugs.splice(state.bugs.indexOf(bug), 1);
       state.stats.fixed++;
+      // Never run out of work mid-day: more bugs arrive when the list is empty.
+      if (!state.bugs.length) {
+        for (let i = 0; i < MIDDAY_BUGS; i++) state.bugs.push(makeBug(state, rand, false));
+        moreBugs = true;
+      }
     } else {
       bug.copied = false;   // the next try starts over with new answers
       bug.answers = null;
       state.stats.failed++;
     }
     const line = pick(rand, fixed ? Jokes.FIX_WORKED : Jokes.FIX_FAILED);
-    return { ok: true, fixed, pay: fixed ? bug.pay : 0, line, events: checkMeters(state, rand) };
+    return { ok: true, fixed, pay: fixed ? bug.pay : 0, line, moreBugs, events: checkMeters(state, rand) };
   }
 
   function readCode(state, rand) {
@@ -463,7 +476,7 @@
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
-    copyError, search, successChance, answerSuspicion, chooseAnswer, readCode,
+    copyError, isCopied, autoCopy, search, successChance, answerSuspicion, chooseAnswer, readCode,
     answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
   };

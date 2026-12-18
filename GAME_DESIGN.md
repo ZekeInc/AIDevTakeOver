@@ -272,7 +272,7 @@ About an hour in total. These are starting targets, to be adjusted after testing
   - `IndentationError: unexpected indent`
 - **Lowering debt in stage 1:** a slow "Read the code" action that cuts debt but pays nothing, so there is a
   real choice between earning and cleaning up, and paying the bills.
-- **Ending:** you build the computer (a short parts-and-assembly scene), and its first words are an apology.
+- **Ending:** you build the computer, and its first words are a joke about taking your job.
 - **Keeping it interesting:** bugs should get harder over time,
   new error messages unlock as you go, and expenses rise a little each week.
 

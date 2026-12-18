@@ -10,6 +10,7 @@
   'use strict';
 
   // Dev Search answer titles and flavour lines, by answer type id (content.js).
+  // Titles and lines are picked separately, so every line should fit every title of its type.
   const ANSWERS = {
     accepted: {
       titles: ['Accepted answer from 2011', 'Top answer (closed as duplicate)', 'Accepted answer, 4,812 votes'],
@@ -28,11 +29,11 @@
       ],
     },
     blog: {
-      titles: ['Copy the whole file from a blog', 'Paste a tutorial\'s entire project', 'Medium article (members only)'],
+      titles: ['Follow a 14-step tutorial', 'Read the official docs (all of them)', 'Watch a 45-minute video'],
       lines: [
         'Step 1 of 14: install these 9 packages.',
-        'Includes a newsletter sign-up form in the middle of the code.',
-        'The author\'s name is now in your copyright header.',
+        'The answer was in the last paragraph. It always is.',
+        'Slow, but whoever wrote it knew what they were doing.',
       ],
     },
     coworker: {
@@ -46,9 +47,10 @@
     sponsored: {
       titles: ['Sponsored result', 'Ad: "Fix ANY error in 1 click"', 'Sponsored: Enterprise Error Solutions™'],
       lines: [
-        'Free trial. Credit card required.',
+        'Free trial. Credit card required. Error not included.',
         'Has a chatbot that only says "Book a demo".',
         'Rated 5 stars by 3 accounts made yesterday.',
+        'Installs a toolbar. The toolbar has its own errors.',
       ],
     },
     trycatch: {

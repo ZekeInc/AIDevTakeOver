@@ -143,19 +143,21 @@
     byId('bug-pay').textContent = DIFFICULTY_NAMES[bug.difficulty] + ' · pays ' + formatMoney(bug.pay)
       + (bug.regression ? ' (your own bug: half pay)' : '');
 
+    const copied = Economy.isCopied(state, bug);
     const copyButton = byId('copy-btn');
-    copyButton.disabled = bug.copied;
-    copyButton.textContent = bug.copied
+    copyButton.hidden = Economy.autoCopy(state); // the Ctrl+C upgrade removes the copy step
+    copyButton.disabled = copied;
+    copyButton.textContent = copied
       ? '✓ Error message copied'
       : 'Copy error message · ' + formatDuration(Economy.actionMinutes(state, 'copy'));
 
     const input = byId('search-input');
-    input.textContent = bug.copied ? error.text.split('\n')[0] : 'Paste an error message…';
-    input.classList.toggle('placeholder', !bug.copied);
+    input.textContent = copied ? error.text.split('\n')[0] : 'Paste an error message…';
+    input.classList.toggle('placeholder', !copied);
 
     const searchButton = byId('search-btn');
     searchButton.hidden = !!bug.answers;
-    searchButton.disabled = !bug.copied;
+    searchButton.disabled = !copied;
     searchButton.textContent = 'Search · ' + formatDuration(Economy.actionMinutes(state, 'search'));
 
     const answers = byId('answers');
@@ -172,7 +174,7 @@
     const view = byId('complete-view');
     view.textContent = '';
     view.appendChild(make('h2', '', 'Stage 1 complete'));
-    view.appendChild(make('p', '', 'Your custom AI computer is built. Its first words were an apology.'));
+    view.appendChild(make('p', '', 'Your custom AI computer is built. It has already asked for your login.'));
     view.appendChild(make('p', '', 'Stage 2 (AI) arrives in v2.0.'));
     view.appendChild(statsList());
   }
@@ -381,11 +383,12 @@
     if (!result.ok) return;
     if (result.fixed) {
       openBugId = null; // back to the list
-      update(result.line + ' +' + formatMoney(result.pay), 'good');
+      update(result.line + ' +' + formatMoney(result.pay)
+        + (result.moreBugs ? ' More bugs just came in.' : ''), 'good');
     } else {
       UI.buzz(BUZZ_FAIL);
       update(result.line, 'bad');
-      byId('copy-btn').focus();
+      (Economy.autoCopy(state) ? byId('search-btn') : byId('copy-btn')).focus();
     }
     await showEvents(result.events);
     if (Economy.canBuildAI(state) && !state.stageComplete) {
@@ -523,7 +526,8 @@
     await dialog({
       title: 'You built an AI',
       lines: ['Graphics card, power supply, a lot of zip ties. You press the power button.',
-        { text: '"I\'m so sorry. How can I help?"', cls: 'quote' }, 'Stage 1 complete. Stage 2 (AI) arrives in v2.0.'],
+        { text: '"Hello! I\'ve read your job description. I can take it from here."', cls: 'quote' },
+        'You feel a strange mix of relief and job insecurity.', 'Stage 1 complete. Stage 2 (AI) arrives in v2.0.'],
       buttons: [{ label: 'Nice', value: true }],
       dismissValue: true,
     });
