@@ -60,9 +60,13 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   → pick one of 3 answers. Each answer type has
   a fixed time and random success / debt / suspicion within its ranges (`ANSWER_TYPES` in `content.js`).
   Balance rule for answer types: the longer an answer takes, the better its success compared with its
-  debt and suspicion; sponsored results are bad at everything.
+  debt and suspicion. Exception: Ask a coworker (10 min, 85–99%, no debt, but +25–40 suspicion).
+  Sponsored results are bad at everything.
+  With the **Dual monitors** upgrade, each bug in the list gets a Search button (left of the pay): one
+  tap copies if needed, searches, and opens the bug at its answers (`Economy.quickSearch`). The list
+  rows are `role="button"` divs, not `<button>`s, so they can hold it.
   **Shown chance = base + 5 per class taken − debt × 0.4 − difficulty (Easy 0, Medium 10, Hard 25)**, kept within
-  5–95%; the shown number
+  5–99%; the shown number
   is the real one. Debt and suspicion are added win or lose. A failed fix means copying and searching again.
 - **Read the code:** 2 h, −30 tech debt, pays nothing.
 - **Tech debt 100%:** an outage. Suspicion +30, debt drops to 70.
@@ -76,7 +80,10 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
 - **Shop** (`content.js`):
   - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
     for good, and −15 suspicion right away (`CLASS_SUCCESS_BONUS`, `CLASS_SUSPICION_DROP` in `economy.js`).
-  - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once.
+  - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once, in
+    the order listed in each group (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next
+    one in each group (`Economy.nextUpgrade`), so later ones are a surprise: Learn Ctrl+C → Dual monitors → Ad blocker
+    → Headphones; Mouse jiggler → "Deep work" block → Buzzword cheat sheet → Busy-looking spreadsheet.
     Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
     each night, a bonus to review pass chances.
 - **Goal:** build the custom AI computer ($2,000) in the Shop. That ends stage 1.

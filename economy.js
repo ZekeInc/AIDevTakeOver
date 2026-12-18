@@ -45,7 +45,7 @@
   // ...minus this by difficulty (1 Easy, 2 Medium, 3 Hard), in %.
   const DIFFICULTY_SUCCESS_PENALTY = { 1: 0, 2: 10, 3: 25 };
   const SUCCESS_MIN = 5;                  // the shown chance never goes outside 5–95%
-  const SUCCESS_MAX = 95;
+  const SUCCESS_MAX = 99;
 
   const METER_MAX = 100;                  // tech debt and suspicion are 0–100%
   const READ_CODE_DEBT = 30;              // Read the code lowers debt by this much
@@ -107,9 +107,24 @@
     return effects;
   }
 
+  // Upgrades in each group are bought in the order they are listed in
+  // content.js. Returns the upgrade that must be owned first, or null.
+  function upgradeNeeded(state, upgrade) {
+    const group = Content.UPGRADES.filter((u) => u.group === upgrade.group);
+    const before = group[group.indexOf(upgrade) - 1];
+    return before && !hasUpgrade(state, before.id) ? before : null;
+  }
+
+  // The next upgrade to buy in a group, or null when the group is done.
+  // Like classes, only this one is shown in the Shop.
+  function nextUpgrade(state, group) {
+    return Content.UPGRADES.find((u) => u.group === group && !hasUpgrade(state, u.id)) || null;
+  }
+
   function buyUpgrade(state, upgradeId) {
     const upgrade = Content.UPGRADES.find((u) => u.id === upgradeId);
     if (!upgrade || hasUpgrade(state, upgradeId)) return { ok: false, reason: 'owned' };
+    if (upgradeNeeded(state, upgrade)) return { ok: false, reason: 'order' };
     if (state.money < upgrade.cost) return { ok: false, reason: 'money' };
     state.money -= upgrade.cost;
     state.upgrades.push(upgradeId);
@@ -277,6 +292,20 @@
     bug.answers = chosen.map((type) => makeAnswer(rand, type));
     state.stats.searches++;
     return { ok: true };
+  }
+
+  // Dual monitors: one tap from the list copies the error (if it still needs
+  // copying) and searches. Both steps' time is checked first, so it never
+  // half-happens.
+  const hasQuickSearch = (state) => !!upgradeEffects(state).quickSearch;
+
+  function quickSearch(state, bugId, rand) {
+    const bug = findBug(state, bugId);
+    if (!bug || bug.answers || !hasQuickSearch(state) || blocked(state)) return { ok: false };
+    const copyMinutes = isCopied(state, bug) ? 0 : actionMinutes(state, 'copy');
+    if (!fits(state, copyMinutes + actionMinutes(state, 'search'))) return { ok: false, reason: 'time' };
+    if (copyMinutes) copyError(state, bugId);
+    return search(state, bugId, rand);
   }
 
   // The real chance of an answer fixing a bug right now, in %. This is the
@@ -476,8 +505,8 @@
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
-    copyError, isCopied, autoCopy, search, successChance, answerSuspicion, chooseAnswer, readCode,
-    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, nextClass, takeClass,
+    copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
+    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
   };
 });
