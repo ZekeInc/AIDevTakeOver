@@ -46,16 +46,17 @@
   // types. The numbers are random within each [low, high] range; `minutes` is
   // fixed per type, so time is a known cost. Balance rule: the longer an
   // answer takes, the better its success is compared with the debt and
-  // suspicion it adds. Sponsored results are bad at everything on purpose.
-  // Listed from fastest to slowest. Titles and flavour lines are in jokes.js (by `id`).
+  // suspicion it adds. The exception is Ask a coworker: fast and almost sure
+  // to work, but very suspicious. Sponsored results are bad at everything on
+  // purpose. Listed from fastest to slowest. Titles and flavour lines are in jokes.js (by `id`).
   //   success:   base chance of fixing the bug, in % (tech debt lowers it)
   //   debt:      tech debt added, win or lose
   //   suspicion: suspicion added, win or lose
   const ANSWER_TYPES = [
     { id: 'forum', minutes: 10, success: [10, 25], debt: [1, 3], suspicion: [1, 3] },
+    { id: 'coworker', minutes: 10, success: [85, 99], debt: [0, 0], suspicion: [25, 40] },
     { id: 'sponsored', minutes: 15, success: [5, 15], debt: [10, 16], suspicion: [8, 14] },
     { id: 'trycatch', minutes: 15, success: [55, 70], debt: [14, 20], suspicion: [6, 10] },
-    { id: 'coworker', minutes: 20, success: [70, 85], debt: [0, 0], suspicion: [15, 22] },
     { id: 'accepted', minutes: 30, success: [75, 88], debt: [4, 8], suspicion: [1, 3] },
     { id: 'blog', minutes: 45, success: [85, 95], debt: [2, 5], suspicion: [0, 2] },
   ];
@@ -70,6 +71,7 @@
   // Office upgrades, bought once with money. `effect` keys:
   //   autoCopy: every error message is already copied (no copy step)
   //   searchMinutes / readCodeMinutes: that action now takes this long
+  //   quickSearch: a Search button on each bug in the list (copies too, if needed)
   //   noSponsored: Dev Search stops showing sponsored results
   //   suspicionMultiplier: suspicion from answers is multiplied by this (several multiply together)
   //   suspicionDecay: suspicion fades this much more each night
@@ -78,8 +80,8 @@
   const UPGRADES = [
     { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 40, effect: { autoCopy: true },
       text: 'Error messages are copied for you. No more copy step (saves 5 min a try).' },
-    { id: 'second-monitor', group: 'speed', name: 'Second monitor', cost: 90, effect: { searchMinutes: 5 },
-      text: 'Searching takes 5 min instead of 10.' },
+    { id: 'second-monitor', group: 'speed', name: 'Dual monitors', cost: 90, effect: { quickSearch: true },
+      text: 'Adds a Search button to every bug in the list: one tap to search, then pick an answer.' },
     { id: 'ad-blocker', group: 'speed', name: 'Ad blocker', cost: 120, effect: { noSponsored: true },
       text: 'No more sponsored results in Dev Search.' },
     { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 150, effect: { readCodeMinutes: 90 },

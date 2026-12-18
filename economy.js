@@ -45,7 +45,7 @@
   // ...minus this by difficulty (1 Easy, 2 Medium, 3 Hard), in %.
   const DIFFICULTY_SUCCESS_PENALTY = { 1: 0, 2: 10, 3: 25 };
   const SUCCESS_MIN = 5;                  // the shown chance never goes outside 5–95%
-  const SUCCESS_MAX = 95;
+  const SUCCESS_MAX = 99;
 
   const METER_MAX = 100;                  // tech debt and suspicion are 0–100%
   const READ_CODE_DEBT = 30;              // Read the code lowers debt by this much
@@ -279,6 +279,20 @@
     return { ok: true };
   }
 
+  // Dual monitors: one tap from the list copies the error (if it still needs
+  // copying) and searches. Both steps' time is checked first, so it never
+  // half-happens.
+  const hasQuickSearch = (state) => !!upgradeEffects(state).quickSearch;
+
+  function quickSearch(state, bugId, rand) {
+    const bug = findBug(state, bugId);
+    if (!bug || bug.answers || !hasQuickSearch(state) || blocked(state)) return { ok: false };
+    const copyMinutes = isCopied(state, bug) ? 0 : actionMinutes(state, 'copy');
+    if (!fits(state, copyMinutes + actionMinutes(state, 'search'))) return { ok: false, reason: 'time' };
+    if (copyMinutes) copyError(state, bugId);
+    return search(state, bugId, rand);
+  }
+
   // The real chance of an answer fixing a bug right now, in %. This is the
   // number shown on screen, so the odds are always honest.
   function successChance(state, bug, answer) {
@@ -476,7 +490,7 @@
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
-    copyError, isCopied, autoCopy, search, successChance, answerSuspicion, chooseAnswer, readCode,
+    copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
     answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
   };
