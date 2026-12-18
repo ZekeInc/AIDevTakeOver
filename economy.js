@@ -115,6 +115,12 @@
     return before && !hasUpgrade(state, before.id) ? before : null;
   }
 
+  // The next upgrade to buy in a group, or null when the group is done.
+  // Like classes, only this one is shown in the Shop.
+  function nextUpgrade(state, group) {
+    return Content.UPGRADES.find((u) => u.group === group && !hasUpgrade(state, u.id)) || null;
+  }
+
   function buyUpgrade(state, upgradeId) {
     const upgrade = Content.UPGRADES.find((u) => u.id === upgradeId);
     if (!upgrade || hasUpgrade(state, upgradeId)) return { ok: false, reason: 'owned' };
@@ -500,7 +506,7 @@
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
     copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
-    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextClass, takeClass,
+    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
   };
 });

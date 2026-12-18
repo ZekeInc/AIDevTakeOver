@@ -81,7 +81,8 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
     for good, and −15 suspicion right away (`CLASS_SUCCESS_BONUS`, `CLASS_SUSPICION_DROP` in `economy.js`).
   - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once, in
-    the order listed in each group (`Economy.upgradeNeeded`): Learn Ctrl+C → Dual monitors → Ad blocker
+    the order listed in each group (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next
+    one in each group (`Economy.nextUpgrade`), so later ones are a surprise: Learn Ctrl+C → Dual monitors → Ad blocker
     → Headphones; Mouse jiggler → "Deep work" block → Buzzword cheat sheet → Busy-looking spreadsheet.
     Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
     each night, a bonus to review pass chances.

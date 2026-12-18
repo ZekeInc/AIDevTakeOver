@@ -438,7 +438,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 .shop-name { font-weight: 700; }
 .shop-text { color: var(--muted); font-size: 0.85rem; }
 .rules .shop-item button.buy { min-height: 40px; margin-top: 6px; }
-.rules .shop-item.locked button.buy { background: var(--surface); color: var(--muted); border-color: var(--line); font-weight: 500; }
 .rules .shop-item.owned button.buy { background: var(--surface); color: var(--muted); border-color: var(--line); }
 
 /* ===================== Small and short screens ===================== */

@@ -524,17 +524,16 @@
     // One-time upgrades.
     for (const group of SHOP_GROUPS) {
       items.appendChild(make('h3', 'shop-group', group[1]));
-      for (const upgrade of Content.UPGRADES.filter((u) => u.group === group[0])) {
-        const owned = Economy.hasUpgrade(state, upgrade.id);
-        const needed = owned ? null : Economy.upgradeNeeded(state, upgrade); // bought in order
-        let label = 'Buy · ' + formatMoney(upgrade.cost);
-        if (owned) label = 'Owned';
-        else if (needed) label = 'Needs ' + needed.name + ' first';
-        const entry = shopItem(owned ? 'owned' : needed ? 'locked' : '', upgrade.name, upgrade.text,
-          label, owned || !!needed || state.money < upgrade.cost);
-        entry.button.dataset.upgrade = upgrade.id;
-        items.appendChild(entry.item);
-      }
+      // Like classes: only the next upgrade in the group shows, so later ones stay a surprise.
+      const inGroup = Content.UPGRADES.filter((u) => u.group === group[0]);
+      const bought = inGroup.filter((u) => Economy.hasUpgrade(state, u.id)).length;
+      const upgrade = Economy.nextUpgrade(state, group[0]);
+      const entry = upgrade
+        ? shopItem('', upgrade.name, bought + ' of ' + inGroup.length + ' bought. ' + upgrade.text,
+          'Buy · ' + formatMoney(upgrade.cost), state.money < upgrade.cost)
+        : shopItem('owned', 'All bought', 'Nothing left to buy here.', 'Done', true);
+      if (upgrade) entry.button.dataset.upgrade = upgrade.id;
+      items.appendChild(entry.item);
     }
   }
 
