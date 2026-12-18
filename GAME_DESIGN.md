@@ -13,7 +13,7 @@ starting suggestion to keep, change or delete.
 ## Decided
 
 - **Genre:** incremental / clicker, like Cookie Clicker. Buy upgrades, get work done faster.
-- **Player:** a new developer at a corporation who can't code.
+- **Player:** a contractor at a corporation who can't code, paid per bug fixed.
 - **Goal:** fully automate your job with AI.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
@@ -37,9 +37,9 @@ The main progress bar is **Job automated: 0% → 100%**.
 
 ## Core loop *(proposed)*
 
-1. Tap to paste code you don't understand → **lines of code** (from Dev Search in stage 1, then from the AI)
-2. Lines complete **tickets**
-3. Tickets pay **money**
+1. Pick a bug from your list
+2. Get a fix you don't understand (from Dev Search in stage 1, then from the AI and its agents)
+3. Each fixed bug pays **money**
 4. Money buys agents, office gear and upgrades
 5. You tell the AI which duty each agent works on → fewer taps, more output
 6. Faster output brings more **tech debt** and **suspicion** to manage
@@ -48,8 +48,8 @@ The main progress bar is **Job automated: 0% → 100%**.
 
 | Resource | Goes up from | Used for / effect |
 |---|---|---|
-| Lines of code | Tapping, agents | Completing tickets |
-| Money | Finished tickets | Buying everything |
+| Bugs | Arrive in your list | Each fixed bug pays money |
+| Money | Fixed bugs | Buying everything |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
 | Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
 
@@ -125,7 +125,7 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
 
 | Stage | Title | Automated | Time | How it plays |
 |---|---|---|---|---|
-| 1 | New hire | 0% | 20 min | No AI. All tapping, with Dev Search. High debt and suspicion |
+| 1 | New contractor | 0% | 20 min | No AI. Fix bugs with Dev Search. Ends when you buy the AI subscription |
 | 2 | Junior developer | 0–40% | 40 min | Meet the AI. Hire agents and send them to duties |
 | 3 | Senior developer | 40–70% | 75 min | Choose what to give up next |
 | 4 | "10x engineer" | 70–95% | 90 min | Mostly idle. Step in for events and big choices |
@@ -133,14 +133,46 @@ About 4.5 hours in total, leaving room for slower players within the 4–6 hour 
 
 ### Stage 1: Dev Search
 
-**Decided:** no AI, Dev Search for results, high suspicion and high tech debt, easiest stage to fail.
+**Decided:**
 
-Ideas *(proposed)*:
+- You have a list of bugs to fix and are paid per bug.
+- Choose a bug, tap **Copy error message**, then paste it into **Dev Search**.
+- Dev Search shows several answers. Each lists its **suspicion**, **tech debt** and **success chance**.
+- Error messages are real and repeat. The answers are random.
+- The higher your tech debt, the lower every answer's success chance.
+- No AI in this stage. Suspicion and tech debt run high, so it is the easiest stage to fail.
+- The stage ends when you have enough money to buy an **AI subscription**.
 
-- Each ticket gives you a search. Pick one of three results and paste it in.
-- Results differ in speed, debt and suspicion: the accepted answer from 2011, a forum post that only says
-  "nevermind, fixed it", or a sponsored ad.
-- The stage ends when Dev Search's top result becomes an AI answer. That is how you meet the AI.
+**Ideas** *(proposed)*:
+
+- **Success chance:** shown chance = answer's base chance − (tech debt ÷ 2). So at 60% debt, a 90% answer
+  shows 60%. The shown number is always the real one.
+- **A failed fix:** the bug stays in your list, you still take the answer's debt and suspicion, and the
+  next try shows new answers.
+- **Answer types**, so the random numbers have personalities:
+
+| Answer | Success | Debt | Suspicion |
+|---|---|---|---|
+| Accepted answer from 2011 | High | High | Low |
+| Forum post: "nevermind, fixed it" | Very low | Low | Low |
+| Copy the whole file from a blog | Medium | Very high | Low |
+| Ask a coworker | High | None | Very high |
+| Sponsored result | Low | Medium | Medium |
+| Wrap it all in try/catch | High | Very high | Medium |
+
+- **Error message examples** (real, common ones):
+  - `TypeError: Cannot read properties of undefined (reading 'map')`
+  - `Uncaught ReferenceError: $ is not defined`
+  - `ModuleNotFoundError: No module named 'requests'`
+  - `java.lang.NullPointerException`
+  - `Segmentation fault (core dumped)`
+  - `blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present`
+  - `fatal: refusing to merge unrelated histories`
+  - `IndentationError: unexpected indent`
+- **Lowering debt in stage 1:** a slow "Read the code" action that cuts debt but pays nothing, so there is a
+  real choice between earning and cleaning up.
+- **Ending:** buying the subscription changes Dev Search's top result into an AI answer, and the AI
+  introduces itself.
 
 ### Running joke
 
@@ -266,7 +298,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 ## Build order *(proposed)*
 
-1. **v1.0, is it fun?** Stage 1: Dev Search, tapping, tickets, money, both meters, saving
+1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, saving
 2. The AI's chat box, hiring agents, sending agents to duties, and the Job automated bar
 3. Bugs, outages and cleanup upgrades
 4. Surprise reviews, random events and getting fired
