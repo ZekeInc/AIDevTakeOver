@@ -6,9 +6,9 @@
 A satirical incremental web game. You're a contractor who can't code, paid per bug fixed, working
 towards fully automating your job with AI before anyone notices.
 
-**v1.0: stage 1, Pre-AI.** Fix bugs with Dev Search: copy the error message, search, and pick one of
+**Stage 1, Pre-AI (v1.1).** Fix bugs with Dev Search: copy the error message, search, and pick one of
 three answers. Each answer costs part of your workday and adds tech debt and suspicion. Pay your
-expenses, survive surprise performance reviews, and save up to build a custom AI computer.
+expenses, survive surprise performance reviews, take classes, and save up to build a custom AI computer.
 
 Stages 2 (AI) and 3 (AI with sub-agents) are designed in [`GAME_DESIGN.md`](GAME_DESIGN.md).
 
