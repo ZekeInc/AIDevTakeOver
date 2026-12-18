@@ -1,5 +1,8 @@
 # AI Dev Take Over
 
+**Play it at https://zekeinc.github.io/AIDevTakeOver/** (hosted on GitHub Pages). On a phone, choose
+**Add to Home screen** or **Install app** in the browser menu to install it.
+
 A satirical incremental web game. You're a contractor who can't code, paid per bug fixed, working
 towards fully automating your job with AI before anyone notices.
 
@@ -18,5 +21,5 @@ python3 -m http.server
 
 then open http://localhost:8000.
 
-To play on GitHub Pages: Settings → Pages → Deploy from a branch → `main` / root. It will be at
-https://zekeinc.github.io/AIDevTakeOver/.
+The live site updates from the `main` branch (Settings → Pages → Deploy from a branch → `main` / root),
+1–2 minutes after each merge.
