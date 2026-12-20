@@ -122,7 +122,7 @@ Ideas *(proposed)*:
 - Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
   everything" from being the right answer.
 - The end-of-day summary shows money earned vs. the bill, with the AI's usage line as a joke itemized
-  receipt ("Tokens spent apologizing: $14.20").
+  receipt ("Tokens spent pretending to understand your code: $14.20").
 
 **Going broke** *(proposed)*:
 
