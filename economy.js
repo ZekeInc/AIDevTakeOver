@@ -1,5 +1,6 @@
-// Stage 1 (Pre-AI) rules: bugs, Dev Search, the workday clock, money, tech
-// debt, suspicion, expenses, reviews, getting fired and going broke.
+// Game rules for stage 1 (Pre-AI: bugs, Dev Search, the workday clock, money,
+// tech debt, suspicion, expenses, reviews, getting fired and going broke) and
+// stage 2 (AI: asking your own AI, its upgrade tracks, power and usage costs).
 // No page (DOM) code, so it loads in Node with require() for testing:
 //   node -e "const E=require('./economy.js'); console.log(E.newGame())"
 // Functions that change the game take the state object and change it in
@@ -66,6 +67,18 @@
   const CLASS_SUSPICION_DROP = 15;        // ...and lowers suspicion by this much right away
 
   const AI_COMPUTER_COST = 2000;          // stage 1 goal: build a custom AI computer
+
+  // ---------- Stage 2 tuning ----------
+  const AI_ASK_MINUTES = 10;              // asking the AI about a bug (before Speed tiers)
+  const AI_ASK_COST = 12;                 // usage cost of one ask, in $ (before Efficiency tiers)
+  const POWER_BILL = 25;                  // daily power bill for the AI computer
+  const SPEED_CUT_PER_TIER = 0.12;        // each Speed tier: AI minutes × (1 − this)
+  const EFFICIENCY_CUT_PER_TIER = 0.15;   // each Efficiency tier: ask cost × (1 − this)
+  const ACCURACY_SUCCESS_PER_TIER = 4;    // each Accuracy tier: +this % on AI answers...
+  const ACCURACY_DEBT_CUT_PER_TIER = 0.12; // ...and their debt × (1 − this)
+  const SUB_AGENT_TIER = 3;               // stage 2 goal: every track at this tier
+  const MOOD_CONFIDENT_TIERS = 3;         // AI mood by total tiers bought: confident from this...
+  const MOOD_COCKY_TIERS = 7;             // ...cocky from this
 
   // ---------- Small helpers ----------
 
@@ -194,6 +207,7 @@
       pay: regression ? Math.round(fullPay * REGRESSION_PAY_SHARE) : fullPay,
       copied: false,   // has the error message been copied?
       answers: null,   // Dev Search answers, once searched
+      aiAnswer: null,  // the AI's answer, once asked (stage 2)
     };
   }
 
@@ -238,13 +252,44 @@
       nextBugId: 1,
       upgrades: [],
       classTier: 0,         // class tiers taken (see Content.CLASSES)
+      stage: 1,             // 1 = Pre-AI, 2 = AI
+      aiTiers: { speed: 0, efficiency: 0, accuracy: 0 }, // stage 2 upgrade tracks
+      aiUsageToday: 0,      // $ of AI asks today, billed at the end of the day
+      aiLine: '',           // the AI's latest chat line
       earnedToday: 0,
       pendingReview: null,  // index into Jokes.REVIEW_QUESTIONS while a review is waiting
       stageComplete: false,
       letters: [],          // termination letters collected
-      stats: { fixed: 0, failed: 0, searches: 0, fired: 0, broke: 0, outages: 0 },
+      stats: { fixed: 0, failed: 0, searches: 0, fired: 0, broke: 0, outages: 0, aiAsks: 0 },
     };
     refillBugs(state, rand);
+    return state;
+  }
+
+  // TEMPORARY, for testing: a new game that starts in stage 2 with everything
+  // from stage 1's Shop already bought. Used by the "Start at stage 2" button.
+  function newGameAtStage2(rand) {
+    const state = newGame(rand);
+    state.stage = 2;
+    state.classTier = Content.CLASSES.length;
+    state.upgrades = Content.UPGRADES.map((upgrade) => upgrade.id);
+    aiSays(state, 'built', rand);
+    return state;
+  }
+
+  // Brings an older save up to date by filling in anything it is missing.
+  // v1.x saves that had finished stage 1 carry on into stage 2.
+  function migrate(state) {
+    if (!state.stage) {
+      state.stage = state.stageComplete ? 2 : 1;
+      if (state.stage === 2) state.stageComplete = false;
+    }
+    if (!state.aiTiers) state.aiTiers = { speed: 0, efficiency: 0, accuracy: 0 };
+    if (!state.aiUsageToday) state.aiUsageToday = 0;
+    if (!state.aiLine) state.aiLine = '';
+    if (!state.stats.aiAsks) state.stats.aiAsks = 0;
+    if (!state.classTier) state.classTier = 0;
+    state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
   }
 
@@ -347,6 +392,12 @@
     const bug = findBug(state, bugId);
     const answer = bug && bug.answers && bug.answers[answerIndex];
     if (!answer || blocked(state)) return { ok: false };
+    return applyAnswer(state, bug, answer, rand);
+  }
+
+  // Tries an answer (from Dev Search or the AI) on a bug: spends its time,
+  // rolls its chance, adds its debt and suspicion, pays if it worked.
+  function applyAnswer(state, bug, answer, rand) {
     if (!spend(state, answer.minutes)) return { ok: false, reason: 'time' };
 
     const chance = successChance(state, bug, answer); // before this answer's debt lands
@@ -368,10 +419,106 @@
     } else {
       bug.copied = false;   // the next try starts over with new answers
       bug.answers = null;
+      bug.aiAnswer = null;
       state.stats.failed++;
     }
     const line = pick(rand, fixed ? Jokes.FIX_WORKED : Jokes.FIX_FAILED);
     return { ok: true, fixed, pay: fixed ? bug.pay : 0, line, moreBugs, events: checkMeters(state, rand) };
+  }
+
+  // ---------- Stage 2: your AI ----------
+
+  const isAIStage = (state) => state.stage >= 2;
+  const totalAITiers = (state) => state.aiTiers.speed + state.aiTiers.efficiency + state.aiTiers.accuracy;
+
+  // The AI's mood (which chat lines it uses) grows with its upgrades.
+  function aiMood(state) {
+    const tiers = totalAITiers(state);
+    if (tiers >= MOOD_COCKY_TIERS) return 'cocky';
+    if (tiers >= MOOD_CONFIDENT_TIERS) return 'confident';
+    return 'eager';
+  }
+
+  // Sets the AI's chat line for an event ('ask', 'fixed', 'failed', …) and returns it.
+  function aiSays(state, event, rand) {
+    rand = rand || Math.random;
+    const lines = Jokes.AI_CHAT[aiMood(state)][event] || Jokes.AI_CHAT.eager[event];
+    state.aiLine = pick(rand, lines);
+    return state.aiLine;
+  }
+
+  // Minutes for AI work (asks and AI fixes) after Speed tiers.
+  const speedFactor = (state) => 1 - state.aiTiers.speed * SPEED_CUT_PER_TIER;
+  const aiAskMinutes = (state) => Math.max(1, Math.round(AI_ASK_MINUTES * speedFactor(state)));
+  const aiAskCost = (state) => Math.max(1, Math.round(AI_ASK_COST * (1 - state.aiTiers.efficiency * EFFICIENCY_CUT_PER_TIER)));
+
+  // One AI answer, picked by weight, improved by Speed and Accuracy tiers.
+  function makeAIAnswer(state, rand) {
+    const types = Content.AI_ANSWER_TYPES;
+    const type = types[weightedIndex(rand, types.map((t) => t.weight))];
+    const text = Jokes.AI_ANSWERS[type.id];
+    const accuracy = state.aiTiers.accuracy;
+    return {
+      type: type.id,
+      fromAI: true,
+      title: pick(rand, text.titles),
+      line: pick(rand, text.lines),
+      minutes: Math.max(1, Math.round(type.minutes * speedFactor(state))),
+      baseSuccess: randInt(rand, type.success[0], type.success[1]) + accuracy * ACCURACY_SUCCESS_PER_TIER,
+      debt: Math.round(randInt(rand, type.debt[0], type.debt[1]) * (1 - accuracy * ACCURACY_DEBT_CUT_PER_TIER)),
+      suspicion: randInt(rand, type.suspicion[0], type.suspicion[1]),
+    };
+  }
+
+  // Ask the AI about a bug (again replaces its last answer). Costs time and usage.
+  function askAI(state, bugId, rand) {
+    rand = rand || Math.random;
+    const bug = findBug(state, bugId);
+    if (!bug || !isAIStage(state) || blocked(state)) return { ok: false };
+    if (!spend(state, aiAskMinutes(state))) return { ok: false, reason: 'time' };
+    state.aiUsageToday += aiAskCost(state);
+    bug.aiAnswer = makeAIAnswer(state, rand);
+    state.stats.aiAsks++;
+    return { ok: true, line: aiSays(state, 'ask', rand) };
+  }
+
+  // Use the AI's answer on its bug.
+  function useAIAnswer(state, bugId, rand) {
+    rand = rand || Math.random;
+    const bug = findBug(state, bugId);
+    if (!bug || !bug.aiAnswer || blocked(state)) return { ok: false };
+    const result = applyAnswer(state, bug, bug.aiAnswer, rand);
+    if (result.ok) result.aiLine = aiSays(state, result.fixed ? 'fixed' : 'failed', rand);
+    return result;
+  }
+
+  // AI upgrade tracks: the next tier of a track, or null when it's maxed.
+  function nextAITier(state, trackId) {
+    const track = Content.AI_TRACKS.find((t) => t.id === trackId);
+    return track && state.aiTiers[trackId] < track.tiers.length ? track.tiers[state.aiTiers[trackId]] : null;
+  }
+
+  function upgradeAI(state, trackId, rand) {
+    rand = rand || Math.random;
+    const tier = nextAITier(state, trackId);
+    if (!tier || !isAIStage(state) || blocked(state)) return { ok: false };
+    if (state.money < tier.cost) return { ok: false, reason: 'money' };
+    state.money -= tier.cost;
+    state.aiTiers[trackId]++;
+    return { ok: true, tier, line: aiSays(state, 'upgrade', rand) };
+  }
+
+  // Stage 2 goal: every track at SUB_AGENT_TIER. Progress counts tiers up to it.
+  const subAgentProgress = (state) => Content.AI_TRACKS.reduce(
+    (sum, track) => sum + Math.min(SUB_AGENT_TIER, state.aiTiers[track.id]), 0);
+  const subAgentGoal = () => Content.AI_TRACKS.length * SUB_AGENT_TIER;
+  const canEnableSubAgents = (state) => isAIStage(state) && !blocked(state)
+    && subAgentProgress(state) >= subAgentGoal();
+
+  function enableSubAgents(state) {
+    if (!canEnableSubAgents(state)) return { ok: false };
+    state.stageComplete = true;
+    return { ok: true };
   }
 
   function readCode(state, rand) {
@@ -429,6 +576,11 @@
 
   // ---------- End of day ----------
 
+  // Tonight's bill so far, without the joke line (shown on the End day button).
+  function expensesSoFar(state) {
+    return livingCost(state.day) + (isAIStage(state) ? POWER_BILL + state.aiUsageToday : 0);
+  }
+
   function livingCost(day) {
     const risingWeeks = Math.min(weekOf(day), LIVING_COST_MAX_WEEKS) - 1;
     return LIVING_COST_START + LIVING_COST_WEEKLY_RISE * risingWeeks;
@@ -440,7 +592,12 @@
     rand = rand || Math.random;
     if (blocked(state)) return { ok: false };
     const extra = pick(rand, Jokes.RECEIPT_EXTRAS);
-    const receipt = [['Living costs', livingCost(state.day)], extra];
+    const receipt = [['Living costs', livingCost(state.day)]];
+    if (isAIStage(state)) {
+      receipt.push(['Power bill (AI computer)', POWER_BILL]);
+      if (state.aiUsageToday) receipt.push([pick(rand, Jokes.AI_USAGE_LABELS), state.aiUsageToday]);
+    }
+    receipt.push(extra);
     const total = receipt.reduce((sum, row) => sum + row[1], 0);
     const summary = {
       ok: true,
@@ -476,6 +633,8 @@
     state.day++;
     state.minute = 0;
     state.earnedToday = 0;
+    state.aiUsageToday = 0;
+    if (isAIStage(state)) aiSays(state, 'morning', rand);
     const decay = SUSPICION_DECAY_PER_DAY + upgradeEffects(state).suspicionDecay;
     state.suspicion = Math.max(0, state.suspicion - decay);
     expireStrikes(state);
@@ -487,26 +646,31 @@
 
   // ---------- Stage goal ----------
 
-  const canBuildAI = (state) => state.money >= AI_COMPUTER_COST && !blocked(state);
+  const canBuildAI = (state) => state.stage === 1 && state.money >= AI_COMPUTER_COST && !blocked(state);
 
-  function buildAI(state) {
+  // Stage 1 goal: building the AI computer starts stage 2.
+  function buildAI(state, rand) {
     if (!canBuildAI(state)) return { ok: false };
     state.money -= AI_COMPUTER_COST;
-    state.stageComplete = true;
+    state.stage = 2;
+    aiSays(state, 'built', rand);
     return { ok: true };
   }
 
   return {
     // tuning values the UI needs
     WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST,
-    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP,
+    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP, SUB_AGENT_TIER, POWER_BILL,
     // state
-    newGame, findBug, weekOf, livingCost,
+    newGame, newGameAtStage2, migrate, findBug, weekOf, livingCost, expensesSoFar,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
     copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
     answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
+    // stage 2
+    isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, askAI, useAIAnswer, nextAITier, upgradeAI,
+    subAgentProgress, subAgentGoal, canEnableSubAgents, enableSubAgents,
   };
 });

@@ -3,7 +3,7 @@
 A satirical incremental web game. You are a new developer with no coding knowledge, working towards
 fully automating your own job with AI before anyone notices.
 
-Status: v1.0 (stage 1, Pre-AI) built. Started 2026-12-17.
+Status: stages 1 (Pre-AI) and 2 (AI) built, v2.0. Started 2026-12-17.
 
 Repository: https://github.com/ZekeInc/AIDevTakeOver
 
@@ -122,7 +122,7 @@ Ideas *(proposed)*:
 - Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
   everything" from being the right answer.
 - The end-of-day summary shows money earned vs. the bill, with the AI's usage line as a joke itemized
-  receipt ("Tokens spent apologizing: $14.20").
+  receipt ("Tokens spent pretending to understand your code: $14.20").
 
 **Going broke** *(proposed)*:
 
@@ -164,18 +164,29 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 
 | When | Attitude |
 |---|---|
-| Just built (start of stage 2) | Eager and apologetic. Wrong a lot, very sorry about it |
+| Just built (start of stage 2) | Eager. Wrong a lot, very keen on your job |
 | Late stage 2 | Confident. Says "we" about your work |
 | Start of stage 3 | In charge. Starts managing the sub-agents, and you |
 | End of stage 3 | Content. Suggests you take up a hobby |
 
 **Stage 2: using the AI**
 
-- Same flow as stage 1, but you paste the error into the AI instead of Dev Search.
-- AI answers are faster and more likely to work than Dev Search's, but each request adds to AI usage, which
-  raises expenses. Upgrades (below) improve all of this. The same idea of answer types applies, with AI flavour (confident and wrong, rewrites
-  the whole project, "As an AI I can't access your code, but…").
-- You start taking on duties beyond bugs (see **Duties**), each one more work the AI can help with.
+**Decided:**
+
+- Same bug list as stage 1. On a bug, **Ask the AI** (the error is pasted for you) gives **one answer** with
+  its time, chance, debt and suspicion. Don't like it? **Ask again**: more time and more usage.
+- **Dev Search stays** as a cheaper fallback.
+- **No duties in stage 2:** bugs only. Duties wait for stage 3.
+- The AI has a **small chat line** on screen that comments on what happens and gets cockier as it's upgraded.
+- **Stage 1's Shop carries over** (classes and office upgrades), with new AI upgrades added.
+
+Ideas *(proposed)*:
+
+- AI answer types: actually right, confidently wrong, rewrites the whole project (high debt), makes up a
+  library that doesn't exist, "As an AI, I can't see your code, but…".
+- AI code is a new source of suspicion: your code suddenly looks too good.
+- Expenses add a daily **power bill** and a **per-request usage** line on the receipt ("Tokens spent
+  pretending to understand your code").
 
 **Stage 2: AI upgrades**
 
