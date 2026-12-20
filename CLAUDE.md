@@ -8,8 +8,8 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** v1.0 = stage 1, **Pre-AI** (Dev Search). Stages 2 (AI) and 3 (AI with sub-agents) are
-designed in `GAME_DESIGN.md` but not built yet.
+**Built so far:** stage 1, **Pre-AI** (Dev Search), and stage 2, **AI** (v2.0). Stage 3 (AI with
+sub-agents) is designed in `GAME_DESIGN.md` but not built yet.
 
 ## Files
 
@@ -19,9 +19,9 @@ designed in `GAME_DESIGN.md` but not built yet.
 | `style.css` | All styles. Theme colours are CSS variables on `:root` (light) and `:root[data-theme="dark"]`, as in the sister apps |
 | `theme.js` | Light/dark toggle, copied from Memory Games. Dark is the default; an inline script in `<head>` applies it before the page draws |
 | `ui.js` | Page helpers adapted from Memory Games' `modes.js`: `--app-h` screen fitting, `UI.popup`, `UI.message`, `UI.buzz`, `UI.VERSION` |
-| `content.js` | Game data (`Content`): real error messages, Dev Search answer types, action times, office upgrades |
+| `content.js` | Game data (`Content`): real error messages, Dev Search answer types, action times, office upgrades, classes; stage 2's AI answer types and AI upgrade tracks |
 | `jokes.js` | Every joke and flavour line (`Jokes`), grouped by where it shows. Add a line of text to add a joke |
-| `economy.js` | All stage 1 rules (`Economy`) and their tuning numbers. No DOM |
+| `economy.js` | All game rules (`Economy`) for stages 1 and 2, and their tuning numbers. No DOM |
 | `game-app.js` | The screen: draws the state, handles taps, runs pop-ups, saves |
 | `sw.js` | Service worker: offline cache, network-first (cached copy if the network takes over 3 s) |
 | `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` is the source; PNGs are rendered with `rsvg-convert` (the maskable and Apple icons have the art scaled to 78% on the background colour) |
@@ -36,6 +36,10 @@ testing. `economy.js` gets the other two with `require()` in Node and from `wind
 - **The state** is one plain object (`Economy.newGame()`), saved as JSON after every change to
   `localStorage` key `ai-dev-take-over-save-v1`. `saveVersion` in it must equal `Economy.SAVE_VERSION`
   or the save is ignored: bump `SAVE_VERSION` if the state's shape changes in a way old saves can't load.
+  For added fields, prefer `Economy.migrate(state)` (run on every load), which fills in anything an older
+  save is missing. v1.x saves that had finished stage 1 carry on in stage 2.
+- **`state.stage`:** 1 = Pre-AI, 2 = AI. `stageComplete` means the current stage's goal is done and the
+  game is waiting for the next version (stage 2's end screen).
 - **Rules** are functions in `economy.js` that take the state, change it in place and return a result
   for the UI (`{ ok, reason, … }`; `reason: 'time'` = doesn't fit in today's time). Random choices take a
   `rand` function (default `Math.random`) so tests can replay a game.
@@ -83,11 +87,34 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once, in
     the order listed in each group (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next
     one in each group (`Economy.nextUpgrade`), so later ones are a surprise: Learn Ctrl+C → Dual monitors → Ad blocker
-    → Headphones; Mouse jiggler → "Deep work" block → Buzzword cheat sheet → Busy-looking spreadsheet.
+    → Headphones; Mouse jiggler → "Deep work" block → Buzzword cheat sheet → Busy-looking spreadsheet →
+    RGB lighting.
     Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
     each night, a bonus to review pass chances.
 - **Goal:** build the custom AI computer ($2,000) in the Shop. That ends stage 1.
 - Being fired or going broke adds a letter to the **Termination letters** list (in How to play).
+
+## Stage 2 rules (`economy.js`, "Stage 2" sections)
+
+Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything from stage 1 still works
+(bugs, Dev Search, Read the code, reviews, expenses, the Shop).
+
+- **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12 usage). One answer,
+  picked by weight from `AI_ANSWER_TYPES` (right, rewrite, can't-see, confident, made-up). Asking again
+  replaces it. Tap the answer to use it (`useAIAnswer`); it works like a Dev Search answer (same
+  `applyAnswer`). With Dual monitors, the list's quick button says **Ask AI**.
+- **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (ask
+  cost −15% per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order;
+  the Shop shows only the next tier of each track.
+- **Expenses** add a **power bill** ($25 a day) and the day's **AI usage** (a joke label from
+  `AI_USAGE_LABELS`). The End day button shows tonight's bill so far (`expensesSoFar`).
+- **The AI's chat line** (`aiSays`, `state.aiLine`): lines from `Jokes.AI_CHAT` by mood and event
+  (built, morning, ask, fixed, failed, upgrade). Mood (`aiMood`) by total tiers: eager, confident from 3,
+  cocky from 7.
+- **Goal:** every track at tier 3 (`SUB_AGENT_TIER`), then **Enable sub-agents** in the Shop ends
+  stage 2. The goal bar shows tiers (n / 9).
+- **Balance:** the stage 2 simulation (starting with stage 1's Shop bought) takes about 400 actions
+  careful, 470 middle, 590 reckless (fired ~3×): about 30–35 minutes at ~4.5 s per action.
 
 **Balance check (v1.2):** target 10–15 minutes. The owner's v1.1 playtest took 22 minutes for what the
 simulation counts as ~290 actions, so about 4.5 seconds per action; the target is ~140–200 actions.
@@ -119,8 +146,8 @@ Same as the sister apps:
   `100dvh`. Respect `prefers-reduced-motion`.
 - **No zooming:** `maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y`, and `ui.js` cancels
   Safari's `gesturestart`.
-- **Confirm before losing progress:** Start over, ending the day early (1 h or more left), and building
-  the AI computer ask first.
+- **Confirm before losing progress:** Start over, ending the day early (1 h or more left), building
+  the AI computer and enabling sub-agents ask first.
 
 ## Versions
 
@@ -140,4 +167,4 @@ There is no test framework. Check changes by:
   landscape), `320 × 568` (iPhone SE) and `390 × 844` (iPhone 13). Check for page errors and no page
   overflow, in both themes. To reach rare events, put a prepared save (made in Node with
   `economy.js`) in `localStorage` before loading: e.g. `debt = 100, suspicion = 95` gives an outage
-  then a review.
+  then a review; `stage = 2` starts in stage 2.

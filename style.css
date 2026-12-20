@@ -183,6 +183,25 @@ button:disabled { cursor: default; opacity: 0.5; }
 .meter[data-level="high"] .meter-value { color: var(--error); font-weight: 600; }
 .meter[data-level="done"] .fill { background: var(--done); }
 
+/* ===================== AI chat line (stage 2) ===================== */
+
+.ai-chat {
+  flex: 0 0 auto; /* never squashed by the work area */
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--done);
+  font-size: 0.82rem;
+  line-height: 1.3;
+  /* Two lines at most, so the work area keeps its room. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ai-chat b { color: var(--done); }
+
 /* ===================== Work area ===================== */
 
 /* Takes the space left over and scrolls inside, so the page never scrolls. */
@@ -298,6 +317,15 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 .search-input.placeholder { color: var(--muted); font-family: inherit; }
 
+.ai-box {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--done);
+}
+.ai-brand { font-weight: 800; color: var(--done); }
+.or-search { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
 .answers { display: grid; gap: 6px; }
 .answers-head { margin: 0; color: var(--muted); font-size: 0.75rem; }
 .answer {
@@ -461,15 +489,16 @@ button:disabled { cursor: default; opacity: 0.5; }
     max-width: 900px;
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto auto 1fr auto;
     column-gap: 12px;
     row-gap: 6px;
   }
   .topbar { grid-column: 1; grid-row: 1; min-height: 36px; }
   .icon-btn { height: 36px; }
   .status { grid-column: 1; grid-row: 2; }
-  .message { grid-column: 1; grid-row: 3; align-self: center; }
-  .actions { grid-column: 1; grid-row: 4; }
-  .panel { grid-column: 2; grid-row: 1 / 5; }
+  .ai-chat { grid-column: 1; grid-row: 3; }
+  .message { grid-column: 1; grid-row: 4; align-self: center; }
+  .actions { grid-column: 1; grid-row: 5; }
+  .panel { grid-column: 2; grid-row: 1 / 6; }
   .actions button { min-height: 44px; }
 }

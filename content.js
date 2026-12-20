@@ -96,6 +96,8 @@
       text: '"Synergy", "scalable", "circle back". +15% chance to pass a review.' },
     { id: 'spreadsheet', group: 'suspicion', name: 'Busy-looking spreadsheet', cost: 180, effect: { suspicionMultiplier: 0.75 },
       text: 'Kept open on your second screen. Answers add 25% less suspicion.' },
+    { id: 'rgb', group: 'suspicion', name: 'RGB lighting', cost: 400, effect: { suspicionMultiplier: 0.85 },
+      text: '+0% performance. Looks like serious work: answers add 15% less suspicion.' },
   ];
 
   // Classes: a repeatable upgrade in tiers, taken in order. Each tier taken
@@ -110,5 +112,46 @@
     { name: 'Cloud certification exam', cost: 300 },
   ];
 
-  return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES };
+  // ---------- Stage 2: your own AI ----------
+
+  // What the AI can answer when you ask it about a bug. Each ask gives ONE
+  // answer, picked by `weight` (bigger = more common). Same fields as Dev
+  // Search answers; the Accuracy and Speed tracks improve them (economy.js).
+  // Titles and flavour lines are in jokes.js (AI_ANSWERS, by `id`).
+  const AI_ANSWER_TYPES = [
+    { id: 'right', weight: 40, minutes: 10, success: [80, 95], debt: [2, 6], suspicion: [3, 6] },
+    { id: 'rewrite', weight: 20, minutes: 30, success: [70, 90], debt: [20, 30], suspicion: [5, 10] },
+    { id: 'cant-see', weight: 20, minutes: 15, success: [40, 60], debt: [5, 10], suspicion: [2, 5] },
+    { id: 'confident', weight: 12, minutes: 10, success: [10, 25], debt: [3, 8], suspicion: [3, 6] },
+    { id: 'made-up', weight: 8, minutes: 10, success: [5, 15], debt: [5, 10], suspicion: [5, 10] },
+  ];
+
+  // AI upgrade tracks: tiers bought in order, each paid up front. Only the
+  // next tier of each track shows in the Shop. What a tier does is set in
+  // economy.js (SPEED_CUT_PER_TIER and friends); names are computer parts.
+  const AI_TRACKS = [
+    { id: 'speed', name: 'Speed', does: 'AI asks and fixes take less of your day.', tiers: [
+      { name: 'Used graphics card from a crypto miner', cost: 600 },
+      { name: 'Faster SSD', cost: 1100 },
+      { name: 'Liquid cooler', cost: 1800 },
+      { name: 'Second graphics card', cost: 3000 },
+      { name: 'Overclock everything', cost: 4800 },
+    ] },
+    { id: 'efficiency', name: 'Efficiency', does: 'Each AI request costs less.', tiers: [
+      { name: 'Undervolt the graphics card', cost: 500 },
+      { name: 'Smaller model, same confidence', cost: 1000 },
+      { name: 'Cache the answers it gave last time', cost: 1700 },
+      { name: 'Solar panel on the balcony', cost: 2800 },
+      { name: 'Run it at night when power is cheap', cost: 4400 },
+    ] },
+    { id: 'accuracy', name: 'Accuracy', does: 'AI answers work more often and add less debt.', tiers: [
+      { name: 'Feed it the documentation', cost: 700 },
+      { name: 'More RAM', cost: 1200 },
+      { name: 'Feed it your old bug fixes', cost: 2000 },
+      { name: 'Bigger model', cost: 3200 },
+      { name: '"Think step by step"', cost: 5000 },
+    ] },
+  ];
+
+  return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES, AI_ANSWER_TYPES, AI_TRACKS };
 });

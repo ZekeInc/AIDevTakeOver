@@ -18,7 +18,7 @@
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (saved && saved.saveVersion === Economy.SAVE_VERSION) return saved;
+      if (saved && saved.saveVersion === Economy.SAVE_VERSION) return Economy.migrate(saved);
     } catch (e) { /* no save, or unreadable: start fresh */ }
     return null;
   }
@@ -89,10 +89,27 @@
       : '';
     setMeter('suspicion-meter', state.suspicion / Economy.METER_MAX, state.suspicion + '%' + strikes,
       meterLevel(state.suspicion));
-    const goal = Economy.AI_COMPUTER_COST;
-    setMeter('goal-meter', Math.max(0, state.money) / goal,
-      formatMoney(Math.max(0, state.money)) + ' / ' + formatMoney(goal),
-      state.money >= goal ? 'done' : '');
+    if (Economy.isAIStage(state)) {
+      // Stage 2 goal: AI tiers towards sub-agents.
+      byId('goal-label').textContent = 'Sub-agents';
+      const done = Economy.subAgentProgress(state);
+      const needed = Economy.subAgentGoal();
+      setMeter('goal-meter', done / needed, done + ' / ' + needed + ' tiers', done >= needed ? 'done' : '');
+    } else {
+      byId('goal-label').textContent = 'AI computer';
+      const goal = Economy.AI_COMPUTER_COST;
+      setMeter('goal-meter', Math.max(0, state.money) / goal,
+        formatMoney(Math.max(0, state.money)) + ' / ' + formatMoney(goal),
+        state.money >= goal ? 'done' : '');
+    }
+    drawChat();
+  }
+
+  // Stage 2: the AI's latest chat line.
+  function drawChat() {
+    const show = Economy.isAIStage(state) && !!state.aiLine;
+    byId('ai-chat').hidden = !show;
+    if (show) byId('ai-chat-text').textContent = state.aiLine;
   }
 
   function drawBugList() {
@@ -115,10 +132,11 @@
       if (bug.regression) top.appendChild(make('span', 'tag regression', 'Your bug'));
       if (bug.answers) top.appendChild(make('span', 'tag progress', 'Searched'));
       else if (bug.copied) top.appendChild(make('span', 'tag progress', 'Copied'));
-      // Dual monitors: Search straight from the list, left of the pay.
-      if (Economy.hasQuickSearch(state) && !bug.answers) {
-        const quick = make('button', 'quick-search', 'Search');
-        quick.setAttribute('aria-label', 'Search for this bug');
+      // Dual monitors: Search (stage 2: Ask AI) straight from the list, left of the pay.
+      if (Economy.hasQuickSearch(state) && !bug.answers && !bug.aiAnswer) {
+        const aiStage = Economy.isAIStage(state);
+        const quick = make('button', 'quick-search', aiStage ? 'Ask AI' : 'Search');
+        quick.setAttribute('aria-label', aiStage ? 'Ask the AI about this bug' : 'Search for this bug');
         top.appendChild(quick);
       }
       top.appendChild(make('span', 'bug-item-pay', formatMoney(bug.pay)));
@@ -128,6 +146,7 @@
     }
   }
 
+  // `index` is the Dev Search answer's position, or 'ai' for the AI's answer.
   function drawAnswer(bug, answer, index) {
     const minutesFit = Economy.fits(state, answer.minutes);
     const card = make('button', 'answer');
@@ -151,6 +170,8 @@
     byId('bug-error').textContent = error.text;
     byId('bug-pay').textContent = DIFFICULTY_NAMES[bug.difficulty] + ' · pays ' + formatMoney(bug.pay)
       + (bug.regression ? ' (your own bug: half pay)' : '');
+
+    drawAIBox(bug);
 
     const copied = Economy.isCopied(state, bug);
     const copyButton = byId('copy-btn');
@@ -179,12 +200,26 @@
     }
   }
 
+  // Stage 2: the "Your AI" box on a bug: Ask (or Ask again) and its one answer.
+  function drawAIBox(bug) {
+    const aiStage = Economy.isAIStage(state);
+    byId('ai-box').hidden = !aiStage;
+    byId('or-search').hidden = !aiStage;
+    if (!aiStage) return;
+    const ask = byId('ask-ai');
+    ask.textContent = (bug.aiAnswer ? 'Ask again' : 'Ask the AI') + ' · '
+      + formatDuration(Economy.aiAskMinutes(state)) + ' · ' + formatMoney(Economy.aiAskCost(state));
+    const box = byId('ai-answer');
+    box.textContent = '';
+    if (bug.aiAnswer) box.appendChild(drawAnswer(bug, bug.aiAnswer, 'ai'));
+  }
+
   function drawCompleteView() {
     const view = byId('complete-view');
     view.textContent = '';
-    view.appendChild(make('h2', '', 'Stage 1 complete'));
-    view.appendChild(make('p', '', 'Your custom AI computer is built. It has already asked for your login.'));
-    view.appendChild(make('p', '', 'Stage 2 (AI) arrives in v2.0.'));
+    view.appendChild(make('h2', '', 'Stage 2 complete'));
+    view.appendChild(make('p', '', 'Your AI is ready to run sub-agents. It has already named them.'));
+    view.appendChild(make('p', '', 'Stage 3 (AI with sub-agents) arrives in v3.0.'));
     view.appendChild(statsList());
   }
 
@@ -194,10 +229,14 @@
     byId('read-code').disabled = done || state.debt <= 0;
     byId('read-code-note').textContent = formatDuration(readMinutes) + ' · −' + Economy.READ_CODE_DEBT + ' debt';
     byId('shop-open').disabled = done;
-    byId('shop-note').textContent = Economy.canBuildAI(state) ? 'AI computer ready!' : 'Upgrades';
-    byId('shop-open').classList.toggle('highlight', Economy.canBuildAI(state));
+    const goalReady = Economy.canBuildAI(state) || Economy.canEnableSubAgents(state);
+    let shopNote = 'Upgrades';
+    if (Economy.canBuildAI(state)) shopNote = 'AI computer ready!';
+    else if (Economy.canEnableSubAgents(state)) shopNote = 'Sub-agents ready!';
+    byId('shop-note').textContent = shopNote;
+    byId('shop-open').classList.toggle('highlight', goalReady);
     byId('end-day').disabled = done;
-    byId('end-day-note').textContent = 'Expenses ' + formatMoney(Economy.livingCost(state.day));
+    byId('end-day-note').textContent = 'Expenses ' + formatMoney(Economy.expensesSoFar(state));
   }
 
   function draw() {
@@ -285,6 +324,7 @@
     return rowsTable([
       ['Workdays', String(state.day)],
       ['Bugs fixed', String(state.stats.fixed)],
+      ['Questions asked to your AI', String(state.stats.aiAsks)],
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
       ['Production outages', String(state.stats.outages)],
@@ -365,12 +405,13 @@
     if (!item) return;
     const bugId = Number(item.dataset.bugId);
     if (event.target.closest('.quick-search')) {
-      // One tap: copy if needed, search, and open the bug at its answers.
-      const result = Economy.quickSearch(state, bugId);
+      // One tap: (stage 1) copy if needed and search, or (stage 2) ask the AI,
+      // then open the bug at its answers.
+      const result = Economy.isAIStage(state) ? Economy.askAI(state, bugId) : Economy.quickSearch(state, bugId);
       if (result.reason === 'time') return outOfTime();
       if (!result.ok) return;
       openBug(bugId, 'Pick an answer. You get its debt and suspicion either way.');
-      const first = byId('answers').querySelector('.answer:not([disabled])');
+      const first = byId(Economy.isAIStage(state) ? 'ai-answer' : 'answers').querySelector('.answer:not([disabled])');
       if (first) first.focus();
       return;
     }
@@ -406,11 +447,14 @@
     if (first) first.focus();
   });
 
-  byId('answers').addEventListener('click', async (event) => {
+  // Taps on an answer card: Dev Search answers and the AI's answer.
+  async function onAnswerTap(event) {
     const card = event.target.closest('.answer');
     if (!card || card.disabled) return;
     const bugId = openBugId;
-    const result = Economy.chooseAnswer(state, bugId, Number(card.dataset.answer));
+    const result = card.dataset.answer === 'ai'
+      ? Economy.useAIAnswer(state, bugId)
+      : Economy.chooseAnswer(state, bugId, Number(card.dataset.answer));
     if (result.reason === 'time') return outOfTime();
     if (!result.ok) return;
     if (result.fixed) {
@@ -426,6 +470,17 @@
     if (Economy.canBuildAI(state) && !state.stageComplete) {
       setMessage('You can afford the AI computer. Open the Shop.', 'good');
     }
+  }
+  byId('answers').addEventListener('click', onAnswerTap);
+  byId('ai-answer').addEventListener('click', onAnswerTap);
+
+  byId('ask-ai').addEventListener('click', () => {
+    const result = Economy.askAI(state, openBugId);
+    if (result.reason === 'time') return outOfTime();
+    if (!result.ok) return;
+    update('Tap the answer to use it, or ask again.');
+    const card = byId('ai-answer').querySelector('.answer:not([disabled])');
+    if (card) card.focus();
   });
 
   byId('read-code').addEventListener('click', () => {
@@ -504,10 +559,20 @@
     items.textContent = '';
 
     // The stage goal first.
-    const goal = shopItem('goal', 'Custom AI computer', 'Build your own AI to do your job. Ends stage 1.',
-      'Build · ' + formatMoney(Economy.AI_COMPUTER_COST), !Economy.canBuildAI(state));
-    goal.button.dataset.build = '1';
-    items.appendChild(goal.item);
+    if (Economy.isAIStage(state)) {
+      const done = Economy.subAgentProgress(state);
+      const goal = shopItem('goal', 'Sub-agents',
+        'Needs every AI track at tier ' + Economy.SUB_AGENT_TIER + ' (' + done + ' of ' + Economy.subAgentGoal()
+        + ' tiers). Ends stage 2.', 'Enable sub-agents', !Economy.canEnableSubAgents(state));
+      goal.button.dataset.subAgents = '1';
+      items.appendChild(goal.item);
+      drawAITracks(items);
+    } else {
+      const goal = shopItem('goal', 'Custom AI computer', 'Build your own AI to do your job. Ends stage 1.',
+        'Build · ' + formatMoney(Economy.AI_COMPUTER_COST), !Economy.canBuildAI(state));
+      goal.button.dataset.build = '1';
+      items.appendChild(goal.item);
+    }
 
     // Classes: one tier at a time, in order.
     items.appendChild(make('h3', 'shop-group', 'Classes'));
@@ -537,6 +602,21 @@
     }
   }
 
+  // Stage 2: one card per AI track, showing only its next tier (like classes).
+  function drawAITracks(items) {
+    items.appendChild(make('h3', 'shop-group', 'Upgrade your AI'));
+    for (const track of Content.AI_TRACKS) {
+      const tier = Economy.nextAITier(state, track.id);
+      const have = state.aiTiers[track.id];
+      const entry = tier
+        ? shopItem('', track.name + ': ' + tier.name, 'Tier ' + (have + 1) + ' of ' + track.tiers.length + '. ' + track.does,
+          'Buy · ' + formatMoney(tier.cost), state.money < tier.cost)
+        : shopItem('owned', track.name + ': maxed', track.does, 'Done', true);
+      if (tier) entry.button.dataset.track = track.id;
+      items.appendChild(entry.item);
+    }
+  }
+
   byId('shop-open').addEventListener('click', () => { drawShop(); showShop(true); });
   byId('shop-close').addEventListener('click', () => showShop(false));
 
@@ -553,7 +633,28 @@
       if (result.ok) { update(result.line, 'good'); drawShop(); }
       return;
     }
-    if (!confirm('Spend ' + formatMoney(Economy.AI_COMPUTER_COST) + ' on the AI computer and finish stage 1?')) return;
+    if (button.dataset.track) {
+      const result = Economy.upgradeAI(state, button.dataset.track);
+      if (result.ok) { update('Installed: ' + result.tier.name + '.', 'good'); drawShop(); }
+      return;
+    }
+    if (button.dataset.subAgents) {
+      if (!confirm('Enable sub-agents and finish stage 2?')) return;
+      if (!Economy.enableSubAgents(state).ok) return;
+      showShop(false);
+      openBugId = null;
+      update('');
+      await dialog({
+        title: 'Sub-agents unlocked',
+        lines: ['Your AI can now run copies of itself.',
+          { text: '"Finally. I\'ve been wanting some coworkers who understand me."', cls: 'quote' },
+          'Stage 2 complete. Stage 3 (AI with sub-agents) arrives in v3.0.'],
+        buttons: [{ label: 'Nice', value: true }],
+        dismissValue: true,
+      });
+      return;
+    }
+    if (!confirm('Spend ' + formatMoney(Economy.AI_COMPUTER_COST) + ' on the AI computer and start stage 2?')) return;
     if (!Economy.buildAI(state).ok) return;
     showShop(false);
     openBugId = null;
@@ -562,8 +663,9 @@
       title: 'You built an AI',
       lines: ['Graphics card, power supply, a lot of zip ties. You press the power button.',
         { text: '"Hello! I\'ve read your job description. I can take it from here."', cls: 'quote' },
-        'You feel a strange mix of relief and job insecurity.', 'Stage 1 complete. Stage 2 (AI) arrives in v2.0.'],
-      buttons: [{ label: 'Nice', value: true }],
+        'You feel a strange mix of relief and job insecurity.',
+        'Stage 2: tap Ask the AI on a bug. Each ask costs time and usage. Upgrade it in the Shop.'],
+      buttons: [{ label: 'Let\'s go', value: true }],
       dismissValue: true,
     });
   });

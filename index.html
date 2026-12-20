@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <main>
@@ -61,11 +61,14 @@
         <span class="meter-value"></span>
       </div>
       <div class="meter" id="goal-meter">
-        <span class="meter-label">AI computer</span>
+        <span class="meter-label" id="goal-label">AI computer</span>
         <span class="bar"><span class="fill"></span></span>
         <span class="meter-value"></span>
       </div>
     </section>
+
+    <!-- Stage 2: the AI's latest chat line. Filled by game-app.js. -->
+    <p class="ai-chat" id="ai-chat" hidden><b>AI:</b> <span id="ai-chat-text"></span></p>
 
     <!-- The work area: the bug list, or one bug being worked on. Scrolls inside. -->
     <section class="panel" id="panel" aria-live="polite">
@@ -78,6 +81,13 @@
           <pre id="bug-error"></pre>
         </div>
         <p class="bug-pay" id="bug-pay"></p>
+        <!-- Stage 2: ask your own AI. Dev Search stays below as a fallback. -->
+        <div class="ai-box" id="ai-box" hidden>
+          <div class="ai-brand">Your AI</div>
+          <button id="ask-ai" class="step"></button>
+          <div id="ai-answer" class="answers"></div>
+        </div>
+        <p class="or-search" id="or-search" hidden>Or search Dev Search yourself:</p>
         <button id="copy-btn" class="step"></button>
         <div class="search-box">
           <div class="search-brand">Dev Search</div>
@@ -122,6 +132,9 @@
       <p><b>Shop:</b> upgrades to work faster or look less suspicious, and <b>classes</b>: each one you
         take makes every answer more likely to work and lowers suspicion.</p>
       <p><b>Goal:</b> save up and build a custom AI computer (in the Shop).</p>
+      <p><b>Stage 2, your AI:</b> on a bug, tap <b>Ask the AI</b> for one answer, or ask again for
+        another. Each ask costs time and adds to tonight's AI usage bill, plus a daily power bill. Upgrade
+        its Speed, Efficiency and Accuracy in the Shop. Get all three to tier 3 to unlock sub-agents.</p>
       <div id="letters" class="letters" hidden>
         <h3>Termination letters</h3>
         <ul id="letters-list"></ul>
@@ -153,12 +166,12 @@
     </div>
   </div>
 
-  <script src="theme.js?v=4"></script>
-  <script src="ui.js?v=4"></script>
-  <script src="content.js?v=4"></script>
-  <script src="jokes.js?v=4"></script>
-  <script src="economy.js?v=4"></script>
-  <script src="game-app.js?v=4"></script>
+  <script src="theme.js?v=5"></script>
+  <script src="ui.js?v=5"></script>
+  <script src="content.js?v=5"></script>
+  <script src="jokes.js?v=5"></script>
+  <script src="economy.js?v=5"></script>
+  <script src="game-app.js?v=5"></script>
   <script>
     // Offline support once installed (needs https or localhost).
     if ('serviceWorker' in navigator) {

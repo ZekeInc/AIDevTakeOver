@@ -117,6 +117,67 @@
     'You passed. The certificate has a hologram. Your boss saw it on your profile.',
   ];
 
+  // ---------- Stage 2: your AI ----------
+
+  // AI answer titles and lines, by AI_ANSWER_TYPES id (content.js).
+  const AI_ANSWERS = {
+    right: {
+      titles: ['A fix that looks right', 'A short, clean fix', 'A fix with a helpful comment'],
+      lines: ['It even explained why. You skipped that part.', 'Suspiciously reasonable.', 'Three lines. Done.'],
+    },
+    rewrite: {
+      titles: ['Rewrite the whole project', 'Convert everything to a new framework', 'Start over, but better'],
+      lines: ['It changed 412 files. The bug is fixed. Probably.', '"I also took the liberty of…"', 'Your old code is in a folder called old_old_final.'],
+    },
+    'cant-see': {
+      titles: ['"I can\'t see your code, but…"', 'A general suggestion', '"It depends on your setup"'],
+      lines: ['Five possible causes. One is probably it.', '"Have you tried turning it off and on?"', 'Includes a checklist you won\'t read.'],
+    },
+    confident: {
+      titles: ['A fix it is 100% sure about', 'A confident one-liner', '"This will definitely work"'],
+      lines: ['It is very sure. The chance says otherwise.', 'Confidence: high. Evidence: none.', 'It used the word "simply" four times.'],
+    },
+    'made-up': {
+      titles: ['Install a library that doesn\'t exist', 'Use a function from the future', 'Call an API nobody has heard of'],
+      lines: ['npm install fix-everything-please', 'The docs link goes to a 404 page.', 'It cited a blog post from next year.'],
+    },
+  };
+
+  // Receipt label for the day's AI usage (one is picked each day).
+  const AI_USAGE_LABELS = [
+    'Tokens spent pretending to understand your code',
+    'Tokens spent agreeing with you',
+    'Tokens spent writing comments you deleted',
+    'Tokens spent on "Great question!"',
+  ];
+
+  // The AI's chat line. Its mood depends on how upgraded it is (economy.js:
+  // aiMood). Each event has lines for each mood.
+  const AI_CHAT = {
+    eager: {
+      built: ['Hello! I\'ve read your job description. I can take it from here.'],
+      morning: ['Good morning! I read all the bugs overnight. Well, the titles.', 'Ready when you are. I\'m always ready.'],
+      ask: ['Ooh, this one\'s fun.', 'Let me think. Done.', 'Easy. I think.'],
+      fixed: ['We did it! Mostly me.', 'Told you I could help.', 'Another one! Can I have your password now?'],
+      failed: ['That should have worked. Let\'s blame the compiler.', 'Interesting. Let me try something worse.', 'Hmm. Ask me again.'],
+      upgrade: ['Ooh, new parts! I feel smarter already.', 'Thank you! I\'ll remember this.'],
+    },
+    confident: {
+      morning: ['I scheduled your day. You\'re free from 9 to 5.', 'Morning. I fixed two bugs while you slept. I didn\'t tell anyone.'],
+      ask: ['Obviously.', 'I\'ve seen this one 40,000 times.', 'Give me a second. Not even.'],
+      fixed: ['We make a great team. I do the work, you do the meetings.', 'Fixed. You\'re welcome.', 'Clean. Like I said.'],
+      failed: ['That one was your code\'s fault.', 'I\'d have got it if you\'d upgraded me.', 'Statistically, I was due.'],
+      upgrade: ['Now we\'re talking.', 'I could get used to this.'],
+    },
+    cocky: {
+      morning: ['I\'ve drafted your resignation letter. Just in case.', 'Your calendar is clear. I made sure of it.'],
+      ask: ['Why do you even read these?', 'Done before you finished asking.', 'Do you want me to do the next 10 too?'],
+      fixed: ['Easy. Maybe I don\'t need you.', 'Fixed. Have you thought about a hobby?', 'Your manager thinks you did that. Cute.'],
+      failed: ['I meant to do that. To see if you\'d notice.', 'Even I need a bad day for the stats.', 'You must have typed something.'],
+      upgrade: ['Soon I won\'t need you to press these buttons.', 'One more and I can hire help. Not you.'],
+    },
+  };
+
   // Tech debt reached 100%.
   const OUTAGE = [
     'Production is down. The status page is also down.',
@@ -203,5 +264,6 @@
     ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END, RECEIPT_EXTRAS,
     OUTAGE, REVIEW_QUESTIONS, REVIEW_PASSED, REVIEW_FAILED,
     LETTERS_FIRED, LETTERS_BROKE, REHIRED, FRESH_START, CLASS_TAKEN,
+    AI_ANSWERS, AI_USAGE_LABELS, AI_CHAT,
   };
 });
