@@ -104,14 +104,23 @@
     }
     for (const bug of state.bugs) {
       const error = Content.ERRORS[bug.error];
-      const item = make('button', 'bug-item');
+      // A row that opens the bug (not a <button>, so it can hold the quick Search button).
+      const item = make('div', 'bug-item');
       item.dataset.bugId = bug.id;
+      item.setAttribute('role', 'button');
+      item.tabIndex = 0;
       const top = make('span', 'bug-top');
       top.appendChild(make('span', 'tag', error.source));
       top.appendChild(make('span', 'tag diff-' + bug.difficulty, DIFFICULTY_NAMES[bug.difficulty]));
       if (bug.regression) top.appendChild(make('span', 'tag regression', 'Your bug'));
       if (bug.answers) top.appendChild(make('span', 'tag progress', 'Searched'));
       else if (bug.copied) top.appendChild(make('span', 'tag progress', 'Copied'));
+      // Dual monitors: Search straight from the list, left of the pay.
+      if (Economy.hasQuickSearch(state) && !bug.answers) {
+        const quick = make('button', 'quick-search', 'Search');
+        quick.setAttribute('aria-label', 'Search for this bug');
+        top.appendChild(quick);
+      }
       top.appendChild(make('span', 'bug-item-pay', formatMoney(bug.pay)));
       item.appendChild(top);
       item.appendChild(make('code', 'bug-item-error', error.text.split('\n')[0]));
@@ -346,12 +355,35 @@
     setMessage(Jokes.OUT_OF_TIME[Math.floor(Math.random() * Jokes.OUT_OF_TIME.length)], 'bad');
   }
 
+  function openBug(bugId, text) {
+    openBugId = bugId;
+    update(text || '');
+  }
+
   byId('bug-list').addEventListener('click', (event) => {
     const item = event.target.closest('.bug-item');
     if (!item) return;
-    openBugId = Number(item.dataset.bugId);
-    update('');
+    const bugId = Number(item.dataset.bugId);
+    if (event.target.closest('.quick-search')) {
+      // One tap: copy if needed, search, and open the bug at its answers.
+      const result = Economy.quickSearch(state, bugId);
+      if (result.reason === 'time') return outOfTime();
+      if (!result.ok) return;
+      openBug(bugId, 'Pick an answer. You get its debt and suspicion either way.');
+      const first = byId('answers').querySelector('.answer:not([disabled])');
+      if (first) first.focus();
+      return;
+    }
+    openBug(bugId);
     byId('bug-back').focus();
+  });
+
+  // The rows aren't real buttons, so Enter and Space open them too.
+  byId('bug-list').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    if (!event.target.classList.contains('bug-item')) return;
+    event.preventDefault();
+    event.target.click();
   });
 
   byId('bug-back').addEventListener('click', () => {
@@ -492,13 +524,16 @@
     // One-time upgrades.
     for (const group of SHOP_GROUPS) {
       items.appendChild(make('h3', 'shop-group', group[1]));
-      for (const upgrade of Content.UPGRADES.filter((u) => u.group === group[0])) {
-        const owned = Economy.hasUpgrade(state, upgrade.id);
-        const entry = shopItem(owned ? 'owned' : '', upgrade.name, upgrade.text,
-          owned ? 'Owned' : 'Buy · ' + formatMoney(upgrade.cost), owned || state.money < upgrade.cost);
-        entry.button.dataset.upgrade = upgrade.id;
-        items.appendChild(entry.item);
-      }
+      // Like classes: only the next upgrade in the group shows, so later ones stay a surprise.
+      const inGroup = Content.UPGRADES.filter((u) => u.group === group[0]);
+      const bought = inGroup.filter((u) => Economy.hasUpgrade(state, u.id)).length;
+      const upgrade = Economy.nextUpgrade(state, group[0]);
+      const entry = upgrade
+        ? shopItem('', upgrade.name, bought + ' of ' + inGroup.length + ' bought. ' + upgrade.text,
+          'Buy · ' + formatMoney(upgrade.cost), state.money < upgrade.cost)
+        : shopItem('owned', 'All bought', 'Nothing left to buy here.', 'Done', true);
+      if (upgrade) entry.button.dataset.upgrade = upgrade.id;
+      items.appendChild(entry.item);
     }
   }
 
