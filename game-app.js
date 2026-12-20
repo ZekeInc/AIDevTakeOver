@@ -695,6 +695,16 @@
     update('Day 1. You start your new contract.');
   });
 
+  // TEMPORARY, for testing: start a new game in stage 2 with all of stage 1's
+  // Shop bought. Delete this and the #start-stage2 button in index.html before release.
+  byId('start-stage2').addEventListener('click', () => {
+    if (!confirm('TESTING: start a new game at stage 2 with all stage 1 upgrades? Your progress will be lost.')) return;
+    state = Economy.newGameAtStage2();
+    openBugId = null;
+    showHelp(false);
+    update('Testing: stage 2 start. All stage 1 upgrades bought.');
+  });
+
   // ---------- Start ----------
 
   draw();

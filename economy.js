@@ -266,6 +266,17 @@
     return state;
   }
 
+  // TEMPORARY, for testing: a new game that starts in stage 2 with everything
+  // from stage 1's Shop already bought. Used by the "Start at stage 2" button.
+  function newGameAtStage2(rand) {
+    const state = newGame(rand);
+    state.stage = 2;
+    state.classTier = Content.CLASSES.length;
+    state.upgrades = Content.UPGRADES.map((upgrade) => upgrade.id);
+    aiSays(state, 'built', rand);
+    return state;
+  }
+
   // Brings an older save up to date by filling in anything it is missing.
   // v1.x saves that had finished stage 1 carry on into stage 2.
   function migrate(state) {
@@ -651,7 +662,7 @@
     WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST,
     SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP, SUB_AGENT_TIER, POWER_BILL,
     // state
-    newGame, migrate, findBug, weekOf, livingCost, expensesSoFar,
+    newGame, newGameAtStage2, migrate, findBug, weekOf, livingCost, expensesSoFar,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions

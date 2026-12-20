@@ -442,6 +442,8 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 .rules button.secondary { color: var(--error); text-align: center; }
 .modal-buttons { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+/* TEMPORARY testing button (How to play). */
+.rules button.test-tool { color: var(--warn); border-style: dashed; text-align: center; }
 .dialog-buttons { display: grid; }
 
 .rows { width: 100%; margin: 8px 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
