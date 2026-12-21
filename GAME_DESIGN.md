@@ -231,15 +231,7 @@ The goal is now the backlog, so duties are no longer "shares of your job".
   fixing bugs.
 - **Email** and **stand-up** go into the ideas backlog for later (see **Later ideas**).
 
-Not decided yet: testing, meetings, writing new features and the performance review. Their joke versions
-are kept here for reference:
-
-| Duty | By hand | Sub-agents |
-|---|---|---|
-| Testing | Tap "Works on my machine" | Sub-agents write tests that always pass |
-| Meetings | Tap to look awake | Looping video of you nodding |
-| Writing new features | Ask the AI, paste the result | Sub-agents ship features nobody asked for |
-| Performance review | Answer your boss | Your AI talks to your boss's AI |
+Other duties (testing, meetings, writing new features, the performance review as a duty) were dropped.
 
 ## Stages
 
