@@ -22,11 +22,10 @@ starting suggestion to keep, change or delete.
 - **Pace:** starts active, ends idle.
 - **Length:** about an hour of actual playing time: Pre-AI 10–15 min, AI about 30 min, AI with sub-agents
   about 15 min. (Shortened after playtesting v1.0: the stage 1 loop got boring.)
-- **Shop:** upgrades that lower suspicion, and **classes**: a repeatable upgrade in tiers. Each class taken
-  raises the success rate and lowers suspicion.
+- **Shop:** upgrades, and **classes**: a repeatable upgrade in tiers. Each class taken raises the success
+  rate.
 - **Three stages:**
-  1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Suspicion and tech
-     debt are both high, so it is the easiest stage to fail.
+  1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Tech debt runs high.
      Ends when you can afford to build a **custom AI computer**.
   2. **AI:** you have built your own AI and use it yourself. You upgrade its **speed**, **efficiency** and
      **accuracy** (several tiers each, paid up front). Ends when the AI is upgraded enough to use sub-agents.
@@ -35,12 +34,13 @@ starting suggestion to keep, change or delete.
   the days run.
 - **The AI:** you don't meet it, you **build** it, at the start of stage 2. It stays with you from then on.
   In stage 3 you use it to send sub-agents to do your work.
-- **Meters:** both tech debt and suspicion.
+- **Meters:** tech debt only. **Suspicion was removed** (v2.2).
 - **Time:** every action costs time, and you only get so much time per day. Each action and each answer
   type takes a different amount of time.
-- **Expenses:** due regularly, and they go up as your AI usage goes up.
-- **Losing:** possible, but hard to do (easiest in stage 1). Two ways: getting fired, or not earning enough
-  to pay your expenses. Losing gets you extra jokes.
+- **No expenses:** no daily, weekly or monthly bills. **AI usage is charged when you use it.** Without enough
+  money, you go back to the manual way (Dev Search).
+- **No losing:** failing is not possible. Playing badly just makes the game take longer (v2.2). Getting
+  fired and going broke were removed.
 - **Ending:** the backlog hits zero. *(proposed)* You do nothing at work and keep getting paid.
 - **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
@@ -58,20 +58,18 @@ and they speed up massively as you go.
 3. Each fixed bug pays **money**
 4. Money buys agents, office gear and upgrades
 5. You tell the AI which duty each agent works on → fewer taps, more output
-6. Faster output brings more **tech debt** and **suspicion** to manage
+6. Faster output brings more **tech debt** to manage
 
 ## Resources *(proposed)*
 
 | Resource | Goes up from | Used for / effect |
 |---|---|---|
 | Bugs | Arrive in your list | Each fixed bug pays money |
-| Money | Fixed bugs | Buying upgrades and paying expenses |
+| Money | Fixed bugs | Buying upgrades and paying for AI usage |
 | Time | Resets each workday | Every action you take |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
-| Suspicion | Outages, suspicious answers, being too fast | At 100%: surprise review |
 
-On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
-**Getting fired**).
+Tech debt is a setback, never a loss: it slows you down and grows the backlog.
 
 ## Time and workdays
 
@@ -80,16 +78,15 @@ amounts.
 
 Ideas *(proposed)*:
 
-- A workday is **8 hours** on a clock at the top of the screen. When it runs out, the day ends and your
-  expenses are due.
+- A workday is **8 hours** on a clock at the top of the screen. When it runs out, the day ends.
 - You can't start an action that won't fit in what's left of the day.
 - **Stages 1 and 2:** the clock only moves when you act. Nothing happens while you think.
 - **Stage 3:** you set up the sub-agents, then press **Run day**. The clock runs on its own *(proposed: one
   workday in about a minute, with a speed button)*, and you can let several days run back to back.
 - Sub-agents don't use your time; they cost money instead. Your time is fixed, so they are the only way to
-  fix more bugs per day, and they raise your expenses.
+  fix more bugs per day.
 - Upgrades can make actions faster (a second monitor cuts searching time) but never add hours to the day.
-  Joke option: a late-game "Work through lunch" upgrade adds 30 minutes and some suspicion.
+  Joke option: a late-game "Work through lunch" upgrade adds 30 minutes.
 
 **Stage 1 time costs** *(proposed, untested)*:
 
@@ -104,59 +101,27 @@ Ideas *(proposed)*:
 | Forum post: "nevermind, fixed it" | 10 min |
 | Sponsored result | 15 min |
 | Wrap it all in try/catch | 15 min |
-| Ask a coworker | 20 min |
+| Ask a coworker (twice a day) | 10 min |
 | Accepted answer from 2011 | 30 min |
 | Copy the whole file from a blog | 45 min |
 
-The fast answers are the risky ones, so time pressure pushes you towards debt and suspicion.
+The fast answers are the risky ones, so time pressure pushes you towards tech debt.
 
-## Expenses
+## Money
 
-**Decided:** expenses must be paid, and they go up as your AI usage goes up. Not earning enough to pay them
-is a way to lose.
+**Decided (v2.2):** there are **no daily, weekly or monthly expenses**. Money is only spent on what you buy
+(Shop, AI tiers, sub-agents) and on **AI usage, charged at the moment you use it**. If you can't afford an
+ask, you go back to the manual way: Dev Search. Money never goes below $0.
 
-Ideas *(proposed)*:
+## No losing
 
-- Paid at the end of each workday: **living costs** (a flat amount) + **power bill** for the AI computer (from stage 2) +
-  **AI usage** (more for each AI request in stage 2, and for each sub-agent and model upgrade in stage 3).
-- Stage 1 has living costs only. It's tight but survivable, so saving up for the AI computer is the goal.
-- Later the bill grows with every agent, so hiring too fast can bankrupt you. That stops "just buy
-  everything" from being the right answer.
-- The end-of-day summary shows money earned vs. the bill, with the AI's usage line as a joke itemized
-  receipt ("Tokens spent pretending to understand your code: $14.20").
+**Decided (v2.2):** suspicion, surprise reviews, getting fired and going broke are all removed. You can't
+lose; playing badly only makes the game take longer:
 
-**Going broke** *(proposed)*:
-
-- Can't pay → you go into **overdraft** (money below zero) and get a warning.
-- Still in overdraft at the end of the **next** workday → you lose.
-- Losing jokes: the power company cuts off your AI mid-sentence; a "Bankruptcy notices" set alongside the
-  termination letters; your agents are repossessed and go to work for a competitor.
-
-## Getting fired *(proposed)*
-
-Losing takes three strikes, so it should only happen to someone who ignores every warning or is trying.
-
-1. Suspicion reaches 100% → your boss calls a **surprise performance review**.
-2. Pick believable answers to pass. Passing drops suspicion to 50%. Failing also drops it, but costs a
-   **strike**.
-3. A strike wears off after 5 workdays without another one.
-4. Three strikes at once → **fired**.
-
-Tech debt can't get you fired directly. At 100% it causes a major outage, which raises suspicion a lot.
-
-**The AI warns you** at 75% suspicion and after each strike, more bluntly each time. In stage 1 there is no AI,
-so nobody warns you; only the meter shows it.
-
-**After being fired**, where you restart is undecided (see **Open questions**). The story reason for coming
-back: HR's AI rehires you, because your résumé was also written by AI.
-
-**Extra jokes for losing:**
-
-- A different firing scene depending on what caused the last strike (outage, AI-written code, code question).
-- A "Termination letters" collection, so players have a reason to get fired on purpose.
-- Being fired changes a few later lines: coworkers welcome you as the new hire, again.
-- Letter ideas: "We are letting you go. We are keeping your agents." / "Your replacement started this
-  morning. It is also your AI." / "Your exit interview will be conducted by a chatbot."
+- Tech debt lowers success chances, adds bugs to the backlog, and at 100% causes an **outage** that costs an
+  hour of your day.
+- **Ask a coworker** (fast, nearly always works, no debt) is limited to twice a day instead of adding
+  suspicion.
 
 ## The AI and its sub-agents *(proposed)*
 
@@ -175,7 +140,7 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 **Decided:**
 
 - Same bug list as stage 1. On a bug, **Ask the AI** (the error is pasted for you) gives **one answer** with
-  its time, chance, debt and suspicion. Don't like it? **Ask again**: more time and more usage.
+  its time, chance and debt. Don't like it? **Ask again**: more time and more usage.
 - **Dev Search stays** as a cheaper fallback.
 - **No duties in stage 2:** bugs only. Duties wait for stage 3.
 - The AI has a **small chat line** on screen that comments on what happens and gets cockier as it's upgraded.
@@ -185,9 +150,8 @@ Ideas *(proposed)*:
 
 - AI answer types: actually right, confidently wrong, rewrites the whole project (high debt), makes up a
   library that doesn't exist, "As an AI, I can't see your code, but…".
-- AI code is a new source of suspicion: your code suddenly looks too good.
-- Expenses add a daily **power bill** and a **per-request usage** line on the receipt ("Tokens spent
-  pretending to understand your code").
+- Each ask is **paid when you ask**, with a joke label ("Tokens spent pretending to understand your code").
+  Not enough money? Use Dev Search, the manual way.
 
 **Stage 2: AI upgrades**
 
@@ -197,41 +161,50 @@ The stage ends when the AI is upgraded enough to use sub-agents.
 | Track | Effect *(proposed)* |
 |---|---|
 | Speed | AI actions take less of your workday time |
-| Efficiency | Each AI request costs less in AI usage (lower expenses) |
+| Efficiency | Each AI request costs less |
 | Accuracy | Higher success chance, and less tech debt per answer |
 
 Five tiers per track, each costing much more than the last. Sub-agents unlock once every track
 reaches tier 3, so you can't skip one. The tiers can be computer parts with jokes: a used graphics card from
-a crypto miner, RGB lighting (+0% performance, lowers suspicion: it looks like serious work), a liquid cooler, a second power supply.
+a crypto miner, a liquid cooler, a second power supply.
 
 **Stage 3: sub-agents**
 
-**Decided:** stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of
-the 100,000-bug backlog in about 15 minutes.
+**Decided:**
+
+- Stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of the
+  100,000-bug backlog in about 15 minutes.
+- **Hiring is a shop-like menu.** You buy a **number** of sub-agents of **various types**.
+- **Most types fix bugs.** The others are **code cleanup** sub-agents, which lower tech debt (this replaces
+  code review as a duty).
+- Set them up, then the day (or days) runs on its own.
 
 Ideas *(proposed)*:
 
-- You hire sub-agents with money. Each costs more than the last and adds to daily expenses.
-- Set them up, then press **Run day** and watch the backlog drop. Events can pause the day and ask for a
-  decision.
-- **The speed-up:** each day's fixes grow fast, roughly doubling a day with upgrades: from about 50 bugs on
-  the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
-- Sub-agents add tech debt as they go, and tech debt adds bugs, so careless setups clear the backlog slower.
-- **Code review (decided):** send some sub-agents to clean the code instead of fixing bugs. They lower tech
-  debt, which slows how fast new bugs appear.
+- **Bug-fixing types**, from cheap to expensive. Each fixes a number of bugs per day, and adds some tech debt:
+
+  | Type | Fixes a day | Tech debt | Joke |
+  |---|---|---|---|
+  | Intern agent | few | high | Commits straight to main |
+  | Junior agent | some | medium | Asks the AI for help. The AI is itself |
+  | Senior agent | many | low | Refuses to work on Fridays |
+  | 10x agent | huge | high | Fast, confident, wrong 10% of the time at scale |
+  | Agent that hires agents | grows each day | medium | Middle management, automated |
+
+- **Code cleanup types:** Linter bot (small debt cut each day), Refactor agent (big cut, slow), "Rewrite it in
+  Rust" agent (huge cut, joke cost).
+- **Buying more** of a type costs more each time (like Cookie Clicker buildings).
+- **AI usage is charged when the sub-agents are activated** (when you run a day). Not enough money for a full
+  team? Run fewer, or fix bugs by hand.
+- **The speed-up:** fixes a day grow fast as you buy more and better agents, roughly doubling a day: from
+  about 50 bugs on the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
+- **The balance:** bug fixers add tech debt, and tech debt adds bugs, so a run with no cleanup agents clears
+  the backlog slower. It never stops it, since you can't lose.
 
 ## Duties
 
-The goal is now the backlog, so duties are no longer "shares of your job".
-
-**Decided:**
-
-- **Code review** becomes a stage 3 option: send sub-agents to **clean the code**, which lowers tech debt
-  (and so stops tech debt adding bugs to the backlog). The choice: every sub-agent cleaning is one not
-  fixing bugs.
-
-All other duties (email, stand-up, testing, meetings, writing new features, the performance review as a
-duty) were dropped.
+The goal is the backlog, so duties were dropped. Code review lives on as the **code cleanup** sub-agents in
+stage 3.
 
 ## Stages
 
@@ -251,10 +224,10 @@ About an hour in total to clear all 100,000 bugs. These are starting targets, to
 
 - You have a list of bugs to fix and are paid per bug.
 - Choose a bug, tap **Copy error message**, then paste it into **Dev Search**.
-- Dev Search shows several answers. Each lists its **suspicion**, **tech debt** and **success chance**.
+- Dev Search shows several answers. Each lists its **time**, **tech debt** and **success chance**.
 - Error messages are real and repeat. The answers are random.
 - The higher your tech debt, the lower every answer's success chance.
-- No AI in this stage. Suspicion and tech debt run high, so it is the easiest stage to fail.
+- No AI in this stage. Tech debt runs high.
 - The stage ends when you can afford to build a **custom AI computer**.
 
 **Ideas** *(proposed)*:
@@ -262,18 +235,18 @@ About an hour in total to clear all 100,000 bugs. These are starting targets, to
 - **Success chance:** shown chance = answer's base chance − (tech debt ÷ 2). So at 60% debt, a 90% answer
   shows 60%. The shown number is always the real one.
 - **Time:** each step and each answer type costs time (see **Time and workdays**).
-- **A failed fix:** the time is spent anyway, the bug stays in your list, you still take the answer's debt and suspicion, and the
+- **A failed fix:** the time is spent anyway, the bug stays in your list, you still take the answer's debt, and the
   next try shows new answers.
 - **Answer types**, so the random numbers have personalities:
 
-| Answer | Success | Debt | Suspicion |
+| Answer | Time | Success | Debt |
 |---|---|---|---|
-| Accepted answer from 2011 | High | High | Low |
-| Forum post: "nevermind, fixed it" | Very low | Low | Low |
-| Copy the whole file from a blog | Medium | Very high | Low |
-| Ask a coworker | High | None | Very high |
-| Sponsored result | Low | Medium | Medium |
-| Wrap it all in try/catch | High | Very high | Medium |
+| Forum post: "nevermind, fixed it" | 10 min | Very low | Very low |
+| Ask a coworker (twice a day) | 10 min | Very high | None |
+| Sponsored result | 15 min | Very low | High |
+| Wrap it all in try/catch | 15 min | Medium | Very high |
+| Accepted answer from 2011 | 30 min | High | Low |
+| Follow a tutorial / read the docs | 45 min | Very high | Very low |
 
 - **Error message examples** (real, common ones):
   - `TypeError: Cannot read properties of undefined (reading 'map')`
@@ -288,7 +261,7 @@ About an hour in total to clear all 100,000 bugs. These are starting targets, to
   real choice between earning and cleaning up, and paying the bills.
 - **Ending:** you build the computer, and its first words are a joke about taking your job.
 - **Keeping it interesting:** bugs should get harder over time,
-  new error messages unlock as you go, and expenses rise a little each week.
+  and new error messages unlock as you go.
 
 ### Running joke
 
@@ -300,8 +273,6 @@ You are promoted the whole way and never learn to code.
 
 **Office gear** (stronger taps): coffee, second monitor, mechanical keyboard, noise-canceling headphones.
 
-**Cover** (lowers suspicion): mouse jiggler, buzzword calendar, "deep work" status, green-screen office.
-
 **Cleanup** (lowers tech debt): refactor sprint, ask the AI to fix the AI, rename it "legacy code".
 
 Prices come later. Set them by simulating a run in Node and adjusting until each stage lands in its time.
@@ -312,10 +283,9 @@ Each event offers two or three choices, and an automated duty can answer for you
 
 - **Production is down:** roll back, blame DNS, or ask the AI
 - **The client changed the requirements:** redo it, or say it was always that way
-- **Company reorg:** new boss, suspicion resets
 - **Mandatory AI training:** you are asked to teach it
 - **The AI service is down:** you must work by hand for 60 seconds
-- **Someone asks how your code works:** the most dangerous event in the game
+- **Someone asks how your code works:** you stall for time (costs part of your day)
 
 ## Ending
 
@@ -324,7 +294,7 @@ coming.
 
 How it could play *(proposed)*:
 
-1. The last performance review: your AI and your boss's AI meet, and both agree you are exceptional.
+1. Your AI and your boss's AI meet, and both agree you are exceptional.
 2. The big tap button changes from **Paste code** to **Do nothing**. Tapping it does nothing, and you
    are paid anyway.
 3. Final stats: bugs fixed, lines understood (0), bugs your AI fixed, bugs your AI created.
@@ -342,13 +312,13 @@ Ending joke ideas:
 
 ## Idle and offline progress *(proposed)*
 
-The game is only about 3 hours long, so time away must not finish it for the player.
+The game is only about an hour long, so time away must not finish it for the player.
 
 - In stage 3 only, running days keep going while the app is closed, at half speed, for up to 1 hour.
 - In stages 1 and 2 nothing happens while away, since the clock only moves when you act.
 - Upgrades and choices never happen while away; the player has to make those.
 - On return, a "While you were out" pop-up lists what the agents did, with jokes.
-- Debt and suspicion can rise while away, but outages and reviews wait for you. You can't be fired while away.
+- Debt can rise while away, but outages wait for you.
 
 ## Screen layout *(proposed)*
 
@@ -356,8 +326,8 @@ Portrait phone first:
 
 1. Top: money, the backlog bar
 2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
-3. Meters: tech debt and suspicion
-4. Bottom: Bugs / Duties / Upgrades tabs (Duties is where sub-agents are assigned in stage 3)
+3. Meter: tech debt
+4. Bottom: Read the code / Shop / End day (stage 3: Hire and Run day)
 
 ## Coding standards
 
@@ -401,17 +371,17 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 |---|---|
 | `jokes.js` | Every joke and AI line, grouped by where it shows. Add a line of text to add a joke |
 | `content.js` | Agents, upgrades, duties and events, as plain data that is easy to edit |
-| `economy.js` | Costs, income, agents, debt, suspicion and offline earnings. No DOM |
+| `economy.js` | Costs, income, agents, debt and offline earnings. No DOM |
 | `game-app.js` | Screen, taps and pop-ups |
 | `save.js` | Save, load, export and import |
 | `theme.js`, `modes.js`, `style.css`, `sw.js` | Reused from Memory Games where they fit |
 
 ## Build order *(proposed)*
 
-1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, workday clock, expenses, saving
-2. **v2.0** Stage 2: building the AI, its chat box, AI answers, upgrade tiers, power bill, duties
-3. **v3.0** Stage 3: sub-agents, Run day, the massive speed-up, clearing the backlog, the ending
-4. Getting fired, going broke, random events (added to each stage as it is built)
+1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, tech debt, workday clock, saving
+2. **v2.0** Stage 2: building the AI, its chat box, AI answers, upgrade tiers
+3. **v3.0** Stage 3: the Hire menu, sub-agent types, Run day, the massive speed-up, clearing the backlog, the ending
+4. Random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
 6. Balancing each stage to its time. Jokes are added all the way through
 
@@ -419,7 +389,3 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 - [ ] Is *AI Dev Take Over* (from the repo name) the final title?
 - [ ] What is the AI's name?
-- [ ] After being fired, where do you restart: the last automated duty, the start of the stage, or the very
-  beginning?
-- [ ] Do three strikes still apply in stage 1, or fewer, since it should be the easiest stage to fail?
-- [ ] How many workdays should a full run take (sets the bug pay and expense numbers)?

@@ -100,13 +100,6 @@
     'Someone said "good work today". You hope they meant someone else.',
   ];
 
-  // A joke line on the end-of-day expenses receipt (label, amount in dollars).
-  const RECEIPT_EXTRAS = [
-    ['Coffee you forgot to drink', 4],
-    ['Rubber duck replacement', 3],
-    ['Snacks to look busy with', 6],
-    ['Online course you will start Monday', 12],
-  ];
 
   // Taking a class, one line per tier (same order as CLASSES in content.js).
   const CLASS_TAKEN = [
@@ -114,7 +107,7 @@
     'You finished 4% of the course. The certificate came anyway.',
     'You built a to-do list app. Everyone in the bootcamp built a to-do list app.',
     'The instructor asked if you work in tech. You said "sort of".',
-    'You passed. The certificate has a hologram. Your boss saw it on your profile.',
+    'You passed. The certificate has a hologram. You framed it next to your monitor.',
   ];
 
   // ---------- Stage 2: your AI ----------
@@ -143,7 +136,7 @@
     },
   };
 
-  // Receipt label for the day's AI usage (one is picked each day).
+  // What each AI ask is charged as (shown when you ask; one is picked each time).
   const AI_USAGE_LABELS = [
     'Tokens spent pretending to understand your code',
     'Tokens spent agreeing with you',
@@ -185,85 +178,16 @@
     'Everything is down. Your try/catch caught it and did nothing.',
   ];
 
-  // Surprise performance reviews (suspicion reached 100%). Each answer's
-  // `pass` is the chance (in %) of passing the review with it.
-  const REVIEW_QUESTIONS = [
-    {
-      asks: '"Walk me through your fix for the login bug."',
-      answers: [
-        { text: '"It was a race condition."', pass: 65 },
-        { text: '"I refactored the abstraction layer."', pass: 50 },
-        { text: '"I copied it from the internet."', pass: 10 },
-      ],
-    },
-    {
-      asks: '"Why does every file you touch end in try/catch?"',
-      answers: [
-        { text: '"Defensive programming."', pass: 60 },
-        { text: '"It\'s an industry best practice."', pass: 45 },
-        { text: '"What\'s a try/catch?"', pass: 5 },
-      ],
-    },
-    {
-      asks: '"Dave says you ask him a lot of questions."',
-      answers: [
-        { text: '"I\'m mentoring him by letting him explain things."', pass: 55 },
-        { text: '"Pair programming."', pass: 60 },
-        { text: '"Who\'s Dave?"', pass: 20 },
-      ],
-    },
-    {
-      asks: '"What would you say you do here?"',
-      answers: [
-        { text: '"I close tickets. Look at the numbers."', pass: 65 },
-        { text: '"I take the bugs from the users to the engineers."', pass: 35 },
-        { text: '"Mostly search."', pass: 15 },
-      ],
-    },
-  ];
 
-  const REVIEW_PASSED = [
-    'Your boss nods slowly. "Keep it up."',
-    'Your boss is satisfied. Or late for another meeting.',
-    'Passed. Your boss writes "strong communicator" on a sticky note.',
-  ];
 
-  const REVIEW_FAILED = [
-    'Your boss writes something down. That\'s a strike.',
-    '"Let\'s circle back on this." That\'s a strike.',
-    'Your boss schedules a follow-up meeting. That\'s a strike.',
-  ];
 
-  // Termination letters, collected when you are fired or go broke.
-  const LETTERS_FIRED = [
-    'We are letting you go. We are keeping your code, against legal advice.',
-    'Your contract has ended. Your browser history has been forwarded to the team.',
-    'Your exit interview will be conducted by a chatbot.',
-    'Thank you for your service. Please return your badge and Dave\'s patience.',
-  ];
 
-  const LETTERS_BROKE = [
-    'Your landlord accepts rent, not "exposure".',
-    'Your card was declined. So was your second card. So was your appeal.',
-    'The bank has repossessed your second monitor.',
-  ];
 
-  // After a firing, HR rehires you (see economy.js: `fired`).
-  const REHIRED = [
-    'HR\'s AI rehired you the next morning. Your résumé was also written by AI.',
-    'The agency sent you back to the same company. Nobody noticed.',
-  ];
 
-  // After going broke.
-  const FRESH_START = [
-    'You moved back in with your parents. They have Wi-Fi.',
-    'You sold your car to cover it. Remote work it is.',
-  ];
 
   return {
-    ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END, RECEIPT_EXTRAS,
-    OUTAGE, REVIEW_QUESTIONS, REVIEW_PASSED, REVIEW_FAILED,
-    LETTERS_FIRED, LETTERS_BROKE, REHIRED, FRESH_START, CLASS_TAKEN,
+    ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END,
+    OUTAGE, CLASS_TAKEN,
     AI_ANSWERS, AI_USAGE_LABELS, AI_CHAT,
   };
 });

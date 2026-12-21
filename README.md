@@ -7,10 +7,9 @@ A satirical incremental web game. You're a contractor who can't code, paid per b
 towards fully automating your job with AI before anyone notices.
 
 **Stage 1, Pre-AI.** Fix bugs with Dev Search: copy the error message, search, and pick one of
-three answers. Each answer costs part of your workday and adds tech debt and suspicion. Pay your
-expenses, survive surprise performance reviews, take classes, and save up to build a custom AI computer.
+three answers. Each answer costs part of your workday and adds tech debt. Take classes, and save up to build a custom AI computer. You can't lose; playing badly just takes longer.
 
-**Stage 2, AI (v2.0).** You built your own AI. Ask it about bugs, pay for its power and usage, and
+**Stage 2, AI (v2.0).** You built your own AI. Ask it about bugs (paid per ask; no money means back to Dev Search), and
 upgrade its speed, efficiency and accuracy until it can run sub-agents.
 
 Stage 3 (AI with sub-agents) is designed in [`GAME_DESIGN.md`](GAME_DESIGN.md).

@@ -327,6 +327,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 .ai-brand { font-weight: 800; color: var(--done); }
 .or-search { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
+.or-search.bad { color: var(--error); font-weight: 600; }
 .answers { display: grid; gap: 6px; }
 .answers-head { margin: 0; color: var(--muted); font-size: 0.75rem; }
 .answer {
@@ -348,7 +349,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 .stat.chance { font-weight: 700; }
 .stat.debt { color: var(--warn); }
-.stat.suspicion { color: var(--bad); }
 
 .complete-view { text-align: center; }
 .complete-view h2 { margin: 16px 0 8px; }
@@ -452,7 +452,6 @@ button:disabled { cursor: default; opacity: 0.5; }
 .rows td.num { text-align: right; white-space: nowrap; }
 .rows tr.total td { font-weight: 700; border-bottom: none; }
 
-.letters ul { color: var(--muted); font-size: 0.85rem; }
 
 /* Shop */
 .shop-money { color: var(--muted); }
