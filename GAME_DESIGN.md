@@ -217,23 +217,29 @@ Ideas *(proposed)*:
 - **The speed-up:** each day's fixes grow fast, roughly doubling a day with upgrades: from about 50 bugs on
   the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
 - Sub-agents add tech debt as they go, and tech debt adds bugs, so careless setups clear the backlog slower.
-- Open question: do **duties** (code review, email, standup) still have a part in stage 3, now that the goal
-  is the backlog?
+- **Code review (decided):** send some sub-agents to clean the code instead of fixing bugs. They lower tech
+  debt, which slows how fast new bugs appear.
 
-## Duties *(proposed)*
+## Duties
 
-You do these yourself in stage 2, and hand them to sub-agents in stage 3.
+The goal is now the backlog, so duties are no longer "shares of your job".
 
-| Duty | By hand, with the AI (stage 2) | Sub-agents (stage 3) | Share of job |
-|---|---|---|---|
-| Fixing bugs | Paste the error, pick an answer | Sub-agents fix bugs, sometimes add two | 25% |
-| Testing | Tap "Works on my machine" | Sub-agents write tests that always pass | 15% |
-| Code review | Tap "Looks good to me" | Sub-agents approve each other's code | 15% |
-| Email | Pick a reply | Auto-reply: "Per my last email" | 10% |
-| Daily standup | Pick a believable update | AI voice clone gives the update | 10% |
-| Meetings | Tap to look awake | Looping video of you nodding | 10% |
-| Writing new features | Ask the AI, paste the result | Sub-agents ship features nobody asked for | 10% |
-| Performance review | Answer your boss | Your AI talks to your boss's AI | 5% |
+**Decided:**
+
+- **Code review** becomes a stage 3 option: send sub-agents to **clean the code**, which lowers tech debt
+  (and so stops tech debt adding bugs to the backlog). The choice: every sub-agent cleaning is one not
+  fixing bugs.
+- **Email** and **stand-up** go into the ideas backlog for later (see **Later ideas**).
+
+Not decided yet: testing, meetings, writing new features and the performance review. Their joke versions
+are kept here for reference:
+
+| Duty | By hand | Sub-agents |
+|---|---|---|
+| Testing | Tap "Works on my machine" | Sub-agents write tests that always pass |
+| Meetings | Tap to look awake | Looping video of you nodding |
+| Writing new features | Ask the AI, paste the result | Sub-agents ship features nobody asked for |
+| Performance review | Answer your boss | Your AI talks to your boss's AI |
 
 ## Stages
 
@@ -416,6 +422,13 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 4. Getting fired, going broke, random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
 6. Balancing each stage to its time. Jokes are added all the way through
+
+## Later ideas
+
+Parked for a future version:
+
+- **Email:** pick a reply by hand; later an auto-reply ("Per my last email").
+- **Daily stand-up:** pick a believable update; later an AI voice clone gives it.
 
 ## Open questions
 
