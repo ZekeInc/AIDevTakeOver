@@ -68,6 +68,12 @@
 
   const AI_COMPUTER_COST = 2000;          // stage 1 goal: build a custom AI computer
 
+  // The whole game's goal: clear the backlog. Stages 1 and 2 barely dent it;
+  // stage 3's sub-agents clear the rest.
+  const BACKLOG_START = 100000;           // bugs in the backlog at the start
+  const BUGS_PER_DEBT_POINT = 0.1;        // each point of tech debt added creates this many bugs...
+  const OUTAGE_BUGS = 50;                 // ...and an outage creates this many
+
   // ---------- Stage 2 tuning ----------
   const AI_ASK_MINUTES = 10;              // asking the AI about a bug (before Speed tiers)
   const AI_ASK_COST = 12;                 // usage cost of one ask, in $ (before Efficiency tiers)
@@ -253,6 +259,8 @@
       upgrades: [],
       classTier: 0,         // class tiers taken (see Content.CLASSES)
       stage: 1,             // 1 = Pre-AI, 2 = AI
+      backlog: BACKLOG_START, // bugs left to clear: the whole game's goal
+      backlogAtDayStart: BACKLOG_START, // for the end-of-day summary
       aiTiers: { speed: 0, efficiency: 0, accuracy: 0 }, // stage 2 upgrade tracks
       aiUsageToday: 0,      // $ of AI asks today, billed at the end of the day
       aiLine: '',           // the AI's latest chat line
@@ -289,6 +297,11 @@
     if (!state.aiLine) state.aiLine = '';
     if (!state.stats.aiAsks) state.stats.aiAsks = 0;
     if (!state.classTier) state.classTier = 0;
+    if (state.backlog === undefined) {
+      // Older saves: count the bugs already fixed against the backlog.
+      state.backlog = Math.max(0, BACKLOG_START - state.stats.fixed);
+      state.backlogAtDayStart = state.backlog;
+    }
     state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
   }
@@ -376,6 +389,7 @@
       state.debt = DEBT_AFTER_OUTAGE;
       state.suspicion = Math.min(METER_MAX, state.suspicion + OUTAGE_SUSPICION);
       state.stats.outages++;
+      addBacklog(state, OUTAGE_BUGS);
       events.push({ kind: 'outage', text: pick(rand, Jokes.OUTAGE) });
     }
     if (state.suspicion >= METER_MAX && state.pendingReview === null) {
@@ -395,6 +409,10 @@
     return applyAnswer(state, bug, answer, rand);
   }
 
+  function addBacklog(state, bugs) {
+    state.backlog += bugs;
+  }
+
   // Tries an answer (from Dev Search or the AI) on a bug: spends its time,
   // rolls its chance, adds its debt and suspicion, pays if it worked.
   function applyAnswer(state, bug, answer, rand) {
@@ -404,9 +422,11 @@
     let moreBugs = false;
     const fixed = rand() * 100 < chance;
     state.debt = Math.min(METER_MAX, state.debt + answer.debt);
+    addBacklog(state, Math.round(answer.debt * BUGS_PER_DEBT_POINT)); // tech debt makes more bugs
     state.suspicion = Math.min(METER_MAX, state.suspicion + answerSuspicion(state, answer));
 
     if (fixed) {
+      state.backlog = Math.max(0, state.backlog - 1);
       state.money += bug.pay;
       state.earnedToday += bug.pay;
       state.bugs.splice(state.bugs.indexOf(bug), 1);
@@ -606,6 +626,8 @@
       receipt,
       total,
       line: pick(rand, Jokes.DAY_END),
+      backlogFrom: state.backlogAtDayStart, // the backlog this morning...
+      backlogTo: state.backlog,             // ...and now
       warning: false,  // went into overdraft today
       broke: false,    // still in overdraft from yesterday: lost
     };
@@ -633,6 +655,7 @@
     state.day++;
     state.minute = 0;
     state.earnedToday = 0;
+    state.backlogAtDayStart = state.backlog;
     state.aiUsageToday = 0;
     if (isAIStage(state)) aiSays(state, 'morning', rand);
     const decay = SUSPICION_DECAY_PER_DAY + upgradeEffects(state).suspicionDecay;
@@ -659,7 +682,7 @@
 
   return {
     // tuning values the UI needs
-    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST,
+    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST, BACKLOG_START,
     SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP, SUB_AGENT_TIER, POWER_BILL,
     // state
     newGame, newGameAtStage2, migrate, findBug, weekOf, livingCost, expensesSoFar,

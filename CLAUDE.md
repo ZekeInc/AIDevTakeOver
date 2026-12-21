@@ -1,7 +1,7 @@
 # AI Dev Take Over
 
-A satirical incremental web game: you are a contractor who can't code, paid per bug fixed, working
-towards fully automating your job with AI. The full design is in `GAME_DESIGN.md`.
+A satirical incremental web game: you are a contractor who can't code, paid per bug fixed. The goal is
+to clear a **backlog of 100,000 bugs** in about an hour, with more and more help from AI. The full design is in `GAME_DESIGN.md`.
 
 Built the same way as its sister apps, Multi Puzzle (https://github.com/ZekeInc/Multi-Puzzle) and
 Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript, no dependencies and
@@ -49,6 +49,15 @@ testing. `economy.js` gets the other two with `require()` in Node and from `wind
   for the end of day, outages, reviews, being fired, going broke and the stage end. It returns a promise
   of the button pressed. Leave `dismissValue` out when it needs an answer (a review): then Escape,
   tapping outside and the back button don't close it.
+
+## The backlog (whole-game goal)
+
+`state.backlog` starts at `BACKLOG_START` (100,000). Each fixed bug clears one. Tech debt creates more:
+each point of debt an answer adds creates `BUGS_PER_DEBT_POINT` (0.1) bugs, rounded, and an outage adds
+`OUTAGE_BUGS` (50). Stages 1 and 2 barely dent it on purpose (careful play: about −20 in stage 1, about
+even in stage 2; reckless play grows it by hundreds to thousands). Stage 3 (not built) is meant to clear
+the rest at a massively growing rate. Shown as the **Backlog** bar and on the end-of-day summary
+(`backlogLine` in `game-app.js`). Older saves get `100,000 − bugs fixed` (`migrate`).
 
 ## Stage 1 rules (`economy.js`)
 
