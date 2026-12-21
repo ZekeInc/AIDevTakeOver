@@ -100,13 +100,6 @@
     'Someone said "good work today". You hope they meant someone else.',
   ];
 
-  // A joke line on the end-of-day expenses receipt (label, amount in dollars).
-  const RECEIPT_EXTRAS = [
-    ['Coffee you forgot to drink', 4],
-    ['Rubber duck replacement', 3],
-    ['Snacks to look busy with', 6],
-    ['Online course you will start Monday', 12],
-  ];
 
   // Taking a class, one line per tier (same order as CLASSES in content.js).
   const CLASS_TAKEN = [
@@ -143,7 +136,7 @@
     },
   };
 
-  // Receipt label for the day's AI usage (one is picked each day).
+  // What each AI ask is charged as (shown when you ask; one is picked each time).
   const AI_USAGE_LABELS = [
     'Tokens spent pretending to understand your code',
     'Tokens spent agreeing with you',
@@ -193,7 +186,7 @@
 
 
   return {
-    ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END, RECEIPT_EXTRAS,
+    ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END,
     OUTAGE, CLASS_TAKEN,
     AI_ANSWERS, AI_USAGE_LABELS, AI_CHAT,
   };

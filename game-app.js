@@ -134,7 +134,8 @@
       else if (bug.copied) top.appendChild(make('span', 'tag progress', 'Copied'));
       // Dual monitors: Search (stage 2: Ask AI) straight from the list, left of the pay.
       if (Economy.hasQuickSearch(state) && !bug.answers && !bug.aiAnswer) {
-        const aiStage = Economy.isAIStage(state);
+        // Stage 2 asks the AI, unless you can't pay for it: then it's Dev Search.
+        const aiStage = Economy.isAIStage(state) && Economy.canAffordAsk(state);
         const quick = make('button', 'quick-search', aiStage ? 'Ask AI' : 'Search');
         quick.setAttribute('aria-label', aiStage ? 'Ask the AI about this bug' : 'Search for this bug');
         top.appendChild(quick);
@@ -206,8 +207,15 @@
     byId('or-search').hidden = !aiStage;
     if (!aiStage) return;
     const ask = byId('ask-ai');
+    const affordable = Economy.canAffordAsk(state);
+    ask.disabled = !affordable;
     ask.textContent = (bug.aiAnswer ? 'Ask again' : 'Ask the AI') + ' · '
       + formatDuration(Economy.aiAskMinutes(state)) + ' · ' + formatMoney(Economy.aiAskCost(state));
+    // Without the money for an ask, it's back to the manual way.
+    byId('or-search').textContent = affordable
+      ? 'Or search Dev Search yourself:'
+      : 'Not enough money to ask the AI. Back to the manual way:';
+    byId('or-search').classList.toggle('bad', !affordable);
     const box = byId('ai-answer');
     box.textContent = '';
     if (bug.aiAnswer) box.appendChild(drawAnswer(bug, bug.aiAnswer, 'ai'));
@@ -235,7 +243,7 @@
     byId('shop-note').textContent = shopNote;
     byId('shop-open').classList.toggle('highlight', goalReady);
     byId('end-day').disabled = done;
-    byId('end-day-note').textContent = 'Expenses ' + formatMoney(Economy.expensesSoFar(state));
+    byId('end-day-note').textContent = 'Go home';
   }
 
   function draw() {
@@ -263,7 +271,7 @@
   // Shows a pop-up and resolves with the value of the button pressed.
   //   title:   heading text
   //   lines:   paragraphs; a line can be a string or { text, cls }
-  //   rows:    optional [[label, value], …] table (receipts, stats)
+  //   rows:    optional [[label, value], …] table (day summary, stats)
   //   buttons: [{ label, value, cls }]; the first is focused
   //   dismissValue: value for Escape / tapping outside / back. Leave it out for
   //            pop-ups that need an answer.
@@ -325,6 +333,7 @@
       ['Bugs fixed', String(state.stats.fixed)],
       ['Backlog left', state.backlog.toLocaleString('en-US')],
       ['Questions asked to your AI', String(state.stats.aiAsks)],
+      ['Spent on AI usage', formatMoney(state.stats.aiSpent || 0)],
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
       ['Production outages', String(state.stats.outages)],
@@ -367,11 +376,12 @@
     if (event.target.closest('.quick-search')) {
       // One tap: (stage 1) copy if needed and search, or (stage 2) ask the AI,
       // then open the bug at its answers.
-      const result = Economy.isAIStage(state) ? Economy.askAI(state, bugId) : Economy.quickSearch(state, bugId);
+      const useAI = Economy.isAIStage(state) && Economy.canAffordAsk(state);
+      const result = useAI ? Economy.askAI(state, bugId) : Economy.quickSearch(state, bugId);
       if (result.reason === 'time') return outOfTime();
       if (!result.ok) return;
       openBug(bugId, 'Pick an answer. You get its tech debt either way.');
-      const first = byId(Economy.isAIStage(state) ? 'ai-answer' : 'answers').querySelector('.answer:not([disabled])');
+      const first = byId(useAI ? 'ai-answer' : 'answers').querySelector('.answer:not([disabled])');
       if (first) first.focus();
       return;
     }
@@ -438,7 +448,7 @@
     const result = Economy.askAI(state, openBugId);
     if (result.reason === 'time') return outOfTime();
     if (!result.ok) return;
-    update('Tap the answer to use it, or ask again.');
+    update('Charged ' + formatMoney(result.cost) + ': ' + result.usageLabel + '.');
     const card = byId('ai-answer').querySelector('.answer:not([disabled])');
     if (card) card.focus();
   });
@@ -464,22 +474,18 @@
     return 'Backlog: ' + from.toLocaleString('en-US') + ' → ' + to.toLocaleString('en-US') + ' (' + note + ').';
   }
 
-  // Ends the day and shows the summary. `afterFiring`: the day was already lost.
+  // Ends the day and shows the summary.
   async function endDay() {
     const summary = Economy.endDay(state);
     if (!summary.ok) return;
     openBugId = null;
     update('');
-    const rows = [['Earned today', formatMoney(summary.earned)]];
-    for (const row of summary.receipt) rows.push([row[0], '−' + formatMoney(row[1])]);
-    rows.push(['Money now', formatMoney(state.money), 'total']);
+    const rows = [['Earned today', formatMoney(summary.earned)], ['Money now', formatMoney(state.money), 'total']];
     const lines = [summary.line];
-    if (summary.inOverdraft) lines.push({ text: 'You\'re below $0. The bank charges nothing; it just judges you.', cls: 'bad' });
     if (summary.newBugs.regressions) {
       lines.push(summary.newBugs.regressions + ' of the new bugs are your own (tech debt). They pay half.');
     }
     lines.push(backlogLine(summary.backlogFrom, summary.backlogTo));
-    if (summary.weekStarted) lines.push('New week. Daily expenses are now ' + formatMoney(summary.nextLivingCost) + '.');
     await dialog({
       title: 'Day ' + summary.day + ' is over',
       lines,

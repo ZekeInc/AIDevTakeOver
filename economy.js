@@ -1,6 +1,7 @@
 // Game rules for stage 1 (Pre-AI: bugs, Dev Search, the workday clock, money,
-// tech debt and expenses) and
-// stage 2 (AI: asking your own AI, its upgrade tracks, power and usage costs).
+// tech debt) and
+// stage 2 (AI: asking your own AI, paid per ask, and its upgrade tracks).
+// There are no daily expenses: money is only spent on what you buy or use.
 // You can't lose: playing badly only makes the game take longer.
 // No page (DOM) code, so it loads in Node with require() for testing:
 //   node -e "const E=require('./economy.js'); console.log(E.newGame())"
@@ -23,7 +24,7 @@
 
   const DAY_START_MINUTE = 9 * 60;   // the workday starts at 9:00 AM
   const WORKDAY_MINUTES = 8 * 60;    // ...and lasts 8 hours (to 5:00 PM)
-  const DAYS_PER_WEEK = 5;           // expenses rise once per work week
+  const DAYS_PER_WEEK = 5;           // harder bugs get more common once per work week
 
   const OPEN_BUGS_TARGET = 12;       // each morning, the list is topped up to this
   const MAX_OPEN_BUGS = 16;          // ...plus regressions from tech debt, up to this
@@ -56,13 +57,10 @@
 
   const COWORKER_HELPS_PER_DAY = 2;       // "Ask a coworker" answers stop after this many uses a day
 
-  const LIVING_COST_START = 60;           // daily living costs in week 1...
-  const LIVING_COST_WEEKLY_RISE = 10;     // ...rising this much each week...
-  const LIVING_COST_MAX_WEEKS = 10;       // ...for this many weeks, then it stays put
 
   const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance
 
-  const AI_COMPUTER_COST = 2000;          // stage 1 goal: build a custom AI computer
+  const AI_COMPUTER_COST = 2300;          // stage 1 goal: build a custom AI computer
 
   // The whole game's goal: clear the backlog. Stages 1 and 2 barely dent it;
   // stage 3's sub-agents clear the rest.
@@ -72,8 +70,7 @@
 
   // ---------- Stage 2 tuning ----------
   const AI_ASK_MINUTES = 10;              // asking the AI about a bug (before Speed tiers)
-  const AI_ASK_COST = 12;                 // usage cost of one ask, in $ (before Efficiency tiers)
-  const POWER_BILL = 25;                  // daily power bill for the AI computer
+  const AI_ASK_COST = 12;                 // usage cost of one ask, paid when you ask (before Efficiency tiers)
   const SPEED_CUT_PER_TIER = 0.12;        // each Speed tier: AI minutes × (1 − this)
   const EFFICIENCY_CUT_PER_TIER = 0.15;   // each Efficiency tier: ask cost × (1 − this)
   const ACCURACY_SUCCESS_PER_TIER = 4;    // each Accuracy tier: +this % on AI answers...
@@ -251,11 +248,10 @@
       backlog: BACKLOG_START, // bugs left to clear: the whole game's goal
       backlogAtDayStart: BACKLOG_START, // for the end-of-day summary
       aiTiers: { speed: 0, efficiency: 0, accuracy: 0 }, // stage 2 upgrade tracks
-      aiUsageToday: 0,      // $ of AI asks today, billed at the end of the day
       aiLine: '',           // the AI's latest chat line
       earnedToday: 0,
       stageComplete: false,
-      stats: { fixed: 0, failed: 0, searches: 0, outages: 0, aiAsks: 0 },
+      stats: { fixed: 0, failed: 0, searches: 0, outages: 0, aiAsks: 0, aiSpent: 0 },
     };
     refillBugs(state, rand);
     return state;
@@ -280,7 +276,6 @@
       if (state.stage === 2) state.stageComplete = false;
     }
     if (!state.aiTiers) state.aiTiers = { speed: 0, efficiency: 0, accuracy: 0 };
-    if (!state.aiUsageToday) state.aiUsageToday = 0;
     if (!state.aiLine) state.aiLine = '';
     if (!state.stats.aiAsks) state.stats.aiAsks = 0;
     if (!state.classTier) state.classTier = 0;
@@ -292,6 +287,9 @@
     if (!state.coworkerHelpsToday) state.coworkerHelpsToday = 0;
     // v2.2 removed suspicion, reviews, firing and going broke: drop their leftovers.
     ['suspicion', 'strikes', 'overdraft', 'pendingReview', 'letters'].forEach((key) => { delete state[key]; });
+    // v2.2 also removed daily expenses: AI usage is paid per ask now.
+    delete state.aiUsageToday;
+    if (!state.stats.aiSpent) state.stats.aiSpent = 0;
     state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
   }
@@ -471,16 +469,23 @@
     };
   }
 
-  // Ask the AI about a bug (again replaces its last answer). Costs time and usage.
+  // Can you pay for an ask right now? Without the money, it's Dev Search.
+  const canAffordAsk = (state) => state.money >= aiAskCost(state);
+
+  // Ask the AI about a bug (again replaces its last answer). Costs time, and
+  // its usage is paid right away.
   function askAI(state, bugId, rand) {
     rand = rand || Math.random;
     const bug = findBug(state, bugId);
     if (!bug || !isAIStage(state) || blocked(state)) return { ok: false };
+    if (!canAffordAsk(state)) return { ok: false, reason: 'money' };
     if (!spend(state, aiAskMinutes(state))) return { ok: false, reason: 'time' };
-    state.aiUsageToday += aiAskCost(state);
+    const cost = aiAskCost(state);
+    state.money -= cost;
+    state.stats.aiSpent += cost;
     bug.aiAnswer = makeAIAnswer(state, rand);
     state.stats.aiAsks++;
-    return { ok: true, line: aiSays(state, 'ask', rand) };
+    return { ok: true, cost, usageLabel: pick(rand, Jokes.AI_USAGE_LABELS), line: aiSays(state, 'ask', rand) };
   }
 
   // Use the AI's answer on its bug.
@@ -533,56 +538,28 @@
 
   // ---------- End of day ----------
 
-  // Tonight's bill so far, without the joke line (shown on the End day button).
-  function expensesSoFar(state) {
-    return livingCost(state.day) + (isAIStage(state) ? POWER_BILL + state.aiUsageToday : 0);
-  }
-
-  function livingCost(day) {
-    const risingWeeks = Math.min(weekOf(day), LIVING_COST_MAX_WEEKS) - 1;
-    return LIVING_COST_START + LIVING_COST_WEEKLY_RISE * risingWeeks;
-  }
-
-  // Ends the workday: pays expenses (money can go below $0; you can't go
-  // broke, it just takes longer), and starts the next day.
-  // Returns a summary for the end-of-day pop-up.
+  // Ends the workday and starts the next one. Returns a summary for the
+  // end-of-day pop-up. Nothing is charged: there are no daily expenses.
   function endDay(state, rand) {
     rand = rand || Math.random;
     if (blocked(state)) return { ok: false };
-    const extra = pick(rand, Jokes.RECEIPT_EXTRAS);
-    const receipt = [['Living costs', livingCost(state.day)]];
-    if (isAIStage(state)) {
-      receipt.push(['Power bill (AI computer)', POWER_BILL]);
-      if (state.aiUsageToday) receipt.push([pick(rand, Jokes.AI_USAGE_LABELS), state.aiUsageToday]);
-    }
-    receipt.push(extra);
-    const total = receipt.reduce((sum, row) => sum + row[1], 0);
     const summary = {
       ok: true,
       day: state.day,
       earned: state.earnedToday,
-      receipt,
-      total,
       line: pick(rand, Jokes.DAY_END),
       backlogFrom: state.backlogAtDayStart, // the backlog this morning...
       backlogTo: state.backlog,             // ...and now
-      inOverdraft: false, // below $0 after paying
     };
-
-    state.money -= total;
-    summary.inOverdraft = state.money < 0;
 
     // Next morning.
     state.day++;
     state.minute = 0;
     state.earnedToday = 0;
     state.backlogAtDayStart = state.backlog;
-    state.aiUsageToday = 0;
     if (isAIStage(state)) aiSays(state, 'morning', rand);
     state.coworkerHelpsToday = 0;
     summary.newBugs = refillBugs(state, rand);
-    summary.weekStarted = (state.day - 1) % DAYS_PER_WEEK === 0;
-    summary.nextLivingCost = livingCost(state.day);
     return summary;
   }
 
@@ -602,9 +579,9 @@
   return {
     // tuning values the UI needs
     WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, AI_COMPUTER_COST, BACKLOG_START,
-    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, COWORKER_HELPS_PER_DAY, OUTAGE_MINUTES, SUB_AGENT_TIER, POWER_BILL,
+    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, COWORKER_HELPS_PER_DAY, OUTAGE_MINUTES, SUB_AGENT_TIER,
     // state
-    newGame, newGameAtStage2, migrate, findBug, weekOf, livingCost, expensesSoFar,
+    newGame, newGameAtStage2, migrate, findBug, weekOf,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
@@ -612,7 +589,7 @@
     endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
     // stage 2
-    isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, askAI, useAIAnswer, nextAITier, upgradeAI,
+    isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, canAffordAsk, askAI, useAIAnswer, nextAITier, upgradeAI,
     subAgentProgress, subAgentGoal, canEnableSubAgents, enableSubAgents,
   };
 });

@@ -114,25 +114,25 @@
   // economy.js (SPEED_CUT_PER_TIER and friends); names are computer parts.
   const AI_TRACKS = [
     { id: 'speed', name: 'Speed', does: 'AI asks and fixes take less of your day.', tiers: [
-      { name: 'Used graphics card from a crypto miner', cost: 600 },
-      { name: 'Faster SSD', cost: 1100 },
-      { name: 'Liquid cooler', cost: 1800 },
-      { name: 'Second graphics card', cost: 3000 },
-      { name: 'Overclock everything', cost: 4800 },
+      { name: 'Used graphics card from a crypto miner', cost: 650 },
+      { name: 'Faster SSD', cost: 1200 },
+      { name: 'Liquid cooler', cost: 2000 },
+      { name: 'Second graphics card', cost: 3300 },
+      { name: 'Overclock everything', cost: 5300 },
     ] },
     { id: 'efficiency', name: 'Efficiency', does: 'Each AI request costs less.', tiers: [
-      { name: 'Undervolt the graphics card', cost: 500 },
-      { name: 'Smaller model, same confidence', cost: 1000 },
-      { name: 'Cache the answers it gave last time', cost: 1700 },
-      { name: 'Solar panel on the balcony', cost: 2800 },
-      { name: 'Run it at night when power is cheap', cost: 4400 },
+      { name: 'Undervolt the graphics card', cost: 550 },
+      { name: 'Smaller model, same confidence', cost: 1100 },
+      { name: 'Cache the answers it gave last time', cost: 1850 },
+      { name: 'Solar panel on the balcony', cost: 3100 },
+      { name: 'Run it at night when power is cheap', cost: 4850 },
     ] },
     { id: 'accuracy', name: 'Accuracy', does: 'AI answers work more often and add less debt.', tiers: [
-      { name: 'Feed it the documentation', cost: 700 },
-      { name: 'More RAM', cost: 1200 },
-      { name: 'Feed it your old bug fixes', cost: 2000 },
-      { name: 'Bigger model', cost: 3200 },
-      { name: '"Think step by step"', cost: 5000 },
+      { name: 'Feed it the documentation', cost: 750 },
+      { name: 'More RAM', cost: 1300 },
+      { name: 'Feed it your old bug fixes', cost: 2200 },
+      { name: 'Bigger model', cost: 3500 },
+      { name: '"Think step by step"', cost: 5500 },
     ] },
   ];
 

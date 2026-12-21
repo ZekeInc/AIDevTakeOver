@@ -85,45 +85,45 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
 - **Read the code:** 2 h, −30 tech debt, pays nothing.
 - **Tech debt 100%:** an outage. It costs `OUTAGE_MINUTES` (1 h, or the rest of the day), adds 50 bugs
   to the backlog, and debt drops to 70.
-- **No losing (v2.2):** suspicion, reviews, getting fired and going broke were removed. Expenses can take
-  money below $0; that only means saving up takes longer. Old saves' leftover fields are deleted in
-  `migrate`.
-- **Expenses:** paid at the end of each day: living costs ($60, +$10 a week for 10 weeks) plus a joke
-  receipt line.
+- **No losing (v2.2):** suspicion, reviews, getting fired and going broke were removed. Old saves'
+  leftover fields are deleted in `migrate`.
+- **No expenses (v2.2):** no daily bills. Money is only spent on the Shop and on AI usage, paid per ask.
+  Money never goes below $0 (an old save might start below it).
 - **Shop** (`content.js`):
   - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
     for good (`CLASS_SUCCESS_BONUS` in `economy.js`).
   - **Work faster** upgrades (`UPGRADES`, `group: 'speed'`), bought once, in the order listed
     (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next one (`Economy.nextUpgrade`):
     Learn Ctrl+C → Dual monitors → Ad blocker → Headphones.
-- **Goal:** build the custom AI computer ($2,000) in the Shop. That ends stage 1.
+- **Goal:** build the custom AI computer ($2,300) in the Shop. That ends stage 1.
 
 ## Stage 2 rules (`economy.js`, "Stage 2" sections)
 
 Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything from stage 1 still works
-(bugs, Dev Search, Read the code, expenses, the Shop).
+(bugs, Dev Search, Read the code, the Shop).
 
-- **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12 usage). One answer,
+- **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12), **paid when you ask**
+  (`stats.aiSpent` totals it). Without the money (`canAffordAsk`), the button is disabled and the bug
+  says to use Dev Search; the list's quick button falls back to Search. One answer,
   picked by weight from `AI_ANSWER_TYPES` (right, rewrite, can't-see, confident, made-up). Asking again
   replaces it. Tap the answer to use it (`useAIAnswer`); it works like a Dev Search answer (same
   `applyAnswer`). With Dual monitors, the list's quick button says **Ask AI**.
 - **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (ask
   cost −15% per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order;
   the Shop shows only the next tier of each track.
-- **Expenses** add a **power bill** ($25 a day) and the day's **AI usage** (a joke label from
-  `AI_USAGE_LABELS`). The End day button shows tonight's bill so far (`expensesSoFar`).
+- Each ask's message names its charge with a joke label from `AI_USAGE_LABELS`.
 - **The AI's chat line** (`aiSays`, `state.aiLine`): lines from `Jokes.AI_CHAT` by mood and event
   (built, morning, ask, fixed, failed, upgrade). Mood (`aiMood`) by total tiers: eager, confident from 3,
   cocky from 7.
 - **Goal:** every track at tier 3 (`SUB_AGENT_TIER`), then **Enable sub-agents** in the Shop ends
   stage 2. The goal bar shows tiers (n / 9).
-- **Balance:** the stage 2 simulation (starting with stage 1's Shop bought) takes about 400 actions
-  careful, 470 middle, 550 reckless: about 30–35 minutes at ~4.5 s per action.
+- **Balance:** the stage 2 simulation (starting with stage 1's Shop bought) takes about 380 actions
+  careful, 440 middle, 500 reckless: about 28–38 minutes at ~4.5 s per action.
 
 **Balance check (v2.2, no suspicion):** target 10–15 minutes for stage 1. The owner's v1.1 playtest took
 22 minutes for what the simulation counts as ~290 actions, so about 4.5 seconds per action; the target is
-~140–200 actions. Buying everything in the Shop: careful ~150, middle ~170, reckless ~215 (outages cost an
-hour each). Buying nothing: ~130–165.
+~140–200 actions. Buying everything in the Shop: careful ~165, middle ~170, reckless ~195 (outages cost an
+hour each). Buying nothing: ~125–165.
 
 ## Conventions
 
