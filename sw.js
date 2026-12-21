@@ -4,7 +4,7 @@
 // so phones pick it up. The app shares zekeinc.github.io with the sister apps,
 // so only caches starting with CACHE_PREFIX are ever deleted here.
 const CACHE_PREFIX = 'ai-dev-take-over-';
-const CACHE = CACHE_PREFIX + 'v2.0';
+const CACHE = CACHE_PREFIX + 'v2.1';
 const FILES = [
   './',
   'index.html',

@@ -14,7 +14,10 @@ starting suggestion to keep, change or delete.
 
 - **Genre:** incremental / clicker, like Cookie Clicker. Buy upgrades, get work done faster.
 - **Player:** a contractor at a corporation who can't code, paid per bug fixed.
-- **Goal:** fully automate your job with AI.
+- **Goal:** clear the **backlog of 100,000 bugs**. Tech debt creates more bugs. The whole backlog should be
+  cleared in about an hour of play.
+- **Stage goals stay the same:** stage 1 ends with the AI computer, stage 2 with sub-agents. Stage 3 speeds up
+  bug fixing at a massive rate the further you get, and clears the rest of the backlog.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
 - **Length:** about an hour of actual playing time: Pre-AI 10–15 min, AI about 30 min, AI with sub-agents
@@ -38,17 +41,15 @@ starting suggestion to keep, change or delete.
 - **Expenses:** due regularly, and they go up as your AI usage goes up.
 - **Losing:** possible, but hard to do (easiest in stage 1). Two ways: getting fired, or not earning enough
   to pay your expenses. Losing gets you extra jokes.
-- **Ending:** you do nothing at work and keep getting paid. Your job is now passive income.
+- **Ending:** the backlog hits zero. *(proposed)* You do nothing at work and keep getting paid.
 - **Jokes:** added over time, as the game is built.
 - **Platform:** web game, following the Multi Puzzle / Memory Games standards (see **Coding standards**).
 
-## The main idea *(proposed)*
+## The main idea
 
-The goal and the pace are the same thing. Your job is a list of duties, and at first you do every one
-by hand. Each duty you automate is something you no longer tap, so the game goes idle *because* you
-are winning.
-
-The main progress bar is **Job automated: 0% → 100%**.
+**Decided:** the main progress is the **backlog: 100,000 bugs → 0**. In stages 1 and 2 you barely dent it by
+hand, and tech debt keeps adding to it, which is the joke. Stage 3's sub-agents are the only way through it,
+and they speed up massively as you go.
 
 ## Core loop *(proposed)*
 
@@ -67,7 +68,7 @@ The main progress bar is **Job automated: 0% → 100%**.
 | Money | Fixed bugs | Buying upgrades and paying expenses |
 | Time | Resets each workday | Every action you take |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
-| Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
+| Suspicion | Outages, suspicious answers, being too fast | At 100%: surprise review |
 
 On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
 **Getting fired**).
@@ -151,7 +152,7 @@ back: HR's AI rehires you, because your résumé was also written by AI.
 
 **Extra jokes for losing:**
 
-- A different firing scene depending on what caused the last strike (outage, meeting, email, code question).
+- A different firing scene depending on what caused the last strike (outage, AI-written code, code question).
 - A "Termination letters" collection, so players have a reason to get fired on purpose.
 - Being fired changes a few later lines: coworkers welcome you as the new hire, again.
 - Letter ideas: "We are letting you go. We are keeping your agents." / "Your replacement started this
@@ -205,30 +206,32 @@ a crypto miner, RGB lighting (+0% performance, lowers suspicion: it looks like s
 
 **Stage 3: sub-agents**
 
+**Decided:** stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of
+the 100,000-bug backlog in about 15 minutes.
+
+Ideas *(proposed)*:
+
 - You hire sub-agents with money. Each costs more than the last and adds to daily expenses.
-- Before running the day, you assign each sub-agent to a duty and set any rules (*proposed:* how careful
-  vs. fast they are, which trades speed for debt and suspicion).
-- Press **Run day** and watch. Events can pause the day and ask for a decision.
-- A duty is **automated** once it has enough sub-agents. Its share is added to Job automated.
-- Sub-agents on code add tech debt. Sub-agents on people duties (standup, email, meetings) can add suspicion.
+- Set them up, then press **Run day** and watch the backlog drop. Events can pause the day and ask for a
+  decision.
+- **The speed-up:** each day's fixes grow fast, roughly doubling a day with upgrades: from about 50 bugs on
+  the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
+- Sub-agents add tech debt as they go, and tech debt adds bugs, so careless setups clear the backlog slower.
+- **Code review (decided):** send some sub-agents to clean the code instead of fixing bugs. They lower tech
+  debt, which slows how fast new bugs appear.
 
-The choice that keeps this interesting: you can never afford quite enough sub-agents, so which part of your
-job do you give up next?
+## Duties
 
-## Duties *(proposed)*
+The goal is now the backlog, so duties are no longer "shares of your job".
 
-You do these yourself in stage 2, and hand them to sub-agents in stage 3.
+**Decided:**
 
-| Duty | By hand, with the AI (stage 2) | Sub-agents (stage 3) | Share of job |
-|---|---|---|---|
-| Fixing bugs | Paste the error, pick an answer | Sub-agents fix bugs, sometimes add two | 25% |
-| Testing | Tap "Works on my machine" | Sub-agents write tests that always pass | 15% |
-| Code review | Tap "Looks good to me" | Sub-agents approve each other's code | 15% |
-| Email | Pick a reply | Auto-reply: "Per my last email" | 10% |
-| Daily standup | Pick a believable update | AI voice clone gives the update | 10% |
-| Meetings | Tap to look awake | Looping video of you nodding | 10% |
-| Writing new features | Ask the AI, paste the result | Sub-agents ship features nobody asked for | 10% |
-| Performance review | Answer your boss | Your AI talks to your boss's AI | 5% |
+- **Code review** becomes a stage 3 option: send sub-agents to **clean the code**, which lowers tech debt
+  (and so stops tech debt adding bugs to the backlog). The choice: every sub-agent cleaning is one not
+  fixing bugs.
+
+All other duties (email, stand-up, testing, meetings, writing new features, the performance review as a
+duty) were dropped.
 
 ## Stages
 
@@ -238,9 +241,9 @@ You do these yourself in stage 2, and hand them to sub-agents in stage 3.
 |---|---|---|---|---|
 | 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 10–15 min |
 | 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
-| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Ends at 100% automated | 15 min |
+| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Clears the rest of the backlog | 15 min |
 
-About an hour in total. These are starting targets, to be adjusted after testing.
+About an hour in total to clear all 100,000 bugs. These are starting targets, to be adjusted after testing.
 
 ### Stage 1: Dev Search
 
@@ -316,14 +319,15 @@ Each event offers two or three choices, and an automated duty can answer for you
 
 ## Ending
 
-Your job is 100% automated. You do nothing at work, and the pay keeps coming.
+The backlog hits zero. *(proposed)* There's nothing left to fix, so you do nothing at work, and the pay keeps
+coming.
 
 How it could play *(proposed)*:
 
 1. The last performance review: your AI and your boss's AI meet, and both agree you are exceptional.
 2. The big tap button changes from **Paste code** to **Do nothing**. Tapping it does nothing, and you
    are paid anyway.
-3. Final stats: lines written, lines understood (0), meetings attended, meetings you were awake for.
+3. Final stats: bugs fixed, lines understood (0), bugs your AI fixed, bugs your AI created.
 4. The game stays open as a "passive income" screen, with money ticking up and new jokes now and then.
 
 Ending joke ideas:
@@ -342,7 +346,7 @@ The game is only about 3 hours long, so time away must not finish it for the pla
 
 - In stage 3 only, running days keep going while the app is closed, at half speed, for up to 1 hour.
 - In stages 1 and 2 nothing happens while away, since the clock only moves when you act.
-- Job automated never rises while away; the player has to make those choices.
+- Upgrades and choices never happen while away; the player has to make those.
 - On return, a "While you were out" pop-up lists what the agents did, with jokes.
 - Debt and suspicion can rise while away, but outages and reviews wait for you. You can't be fired while away.
 
@@ -350,7 +354,7 @@ The game is only about 3 hours long, so time away must not finish it for the pla
 
 Portrait phone first:
 
-1. Top: money, lines per second, Job automated bar
+1. Top: money, the backlog bar
 2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
 3. Meters: tech debt and suspicion
 4. Bottom: Bugs / Duties / Upgrades tabs (Duties is where sub-agents are assigned in stage 3)
@@ -406,7 +410,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, both meters, workday clock, expenses, saving
 2. **v2.0** Stage 2: building the AI, its chat box, AI answers, upgrade tiers, power bill, duties
-3. **v3.0** Stage 3: sub-agents, assigning duties, Run day, Job automated bar, the ending
+3. **v3.0** Stage 3: sub-agents, Run day, the massive speed-up, clearing the backlog, the ending
 4. Getting fired, going broke, random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
 6. Balancing each stage to its time. Jokes are added all the way through

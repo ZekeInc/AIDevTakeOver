@@ -89,6 +89,11 @@
       : '';
     setMeter('suspicion-meter', state.suspicion / Economy.METER_MAX, state.suspicion + '%' + strikes,
       meterLevel(state.suspicion));
+    // The whole game's goal: the bar fills as the backlog is cleared.
+    const cleared = Economy.BACKLOG_START - state.backlog;
+    setMeter('backlog-meter', Math.max(0, cleared) / Economy.BACKLOG_START,
+      state.backlog.toLocaleString('en-US') + ' left', state.backlog > Economy.BACKLOG_START ? 'high' : '');
+
     if (Economy.isAIStage(state)) {
       // Stage 2 goal: AI tiers towards sub-agents.
       byId('goal-label').textContent = 'Sub-agents';
@@ -324,6 +329,7 @@
     return rowsTable([
       ['Workdays', String(state.day)],
       ['Bugs fixed', String(state.stats.fixed)],
+      ['Backlog left', state.backlog.toLocaleString('en-US')],
       ['Questions asked to your AI', String(state.stats.aiAsks)],
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
@@ -496,6 +502,15 @@
     endDay(false);
   });
 
+  // "Backlog: 99,990 → 99,982 (8 fewer)." Tech debt can make it go up.
+  function backlogLine(from, to) {
+    const change = to - from;
+    let note = 'no change';
+    if (change < 0) note = (-change) + ' fewer';
+    if (change > 0) note = change + ' more, thanks to tech debt';
+    return 'Backlog: ' + from.toLocaleString('en-US') + ' → ' + to.toLocaleString('en-US') + ' (' + note + ').';
+  }
+
   // Ends the day and shows the summary. `afterFiring`: the day was already lost.
   async function endDay(afterFiring) {
     const summary = Economy.endDay(state);
@@ -510,6 +525,7 @@
     if (summary.newBugs.regressions) {
       lines.push(summary.newBugs.regressions + ' of the new bugs are your own (tech debt). They pay half.');
     }
+    lines.push(backlogLine(summary.backlogFrom, summary.backlogTo));
     if (summary.weekStarted) lines.push('New week. Daily expenses are now ' + formatMoney(summary.nextLivingCost) + '.');
     await dialog({
       title: 'Day ' + summary.day + ' is over',
