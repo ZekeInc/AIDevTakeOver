@@ -44,10 +44,10 @@ testing. `economy.js` gets the other two with `require()` in Node and from `wind
   for the UI (`{ ok, reason, … }`; `reason: 'time'` = doesn't fit in today's time). Random choices take a
   `rand` function (default `Math.random`) so tests can replay a game.
 - **The UI** (`game-app.js`) calls a rule, then `update(message, cls)` redraws everything, saves, and sets
-  the message line. Events from a rule (`outage`, `review`) are shown one after another by `showEvents`.
+  the message line. Events from a rule (`outage`) are shown one after another by `showEvents`.
 - **One event pop-up** (`dialog({ title, lines, rows, buttons, dismissValue })` in `game-app.js`) is used
-  for the end of day, outages, reviews, being fired, going broke and the stage end. It returns a promise
-  of the button pressed. Leave `dismissValue` out when it needs an answer (a review): then Escape,
+  for the end of day, outages and the stage end. It returns a promise
+  of the button pressed. Leave `dismissValue` out when it needs an answer: then Escape,
   tapping outside and the back button don't close it.
 
 ## The backlog (whole-game goal)
@@ -71,42 +71,37 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   the list. Pay by difficulty: $80 / $140 / $220; harder bugs get more common each week.
 - **Fixing:** Copy error message (5 min; the Learn Ctrl+C upgrade removes this step) → Search (10 min)
   → pick one of 3 answers. Each answer type has
-  a fixed time and random success / debt / suspicion within its ranges (`ANSWER_TYPES` in `content.js`).
+  a fixed time and random success / debt within its ranges (`ANSWER_TYPES` in `content.js`).
   Balance rule for answer types: the longer an answer takes, the better its success compared with its
-  debt and suspicion. Exception: Ask a coworker (10 min, 85–99%, no debt, but +25–40 suspicion).
+  debt. Exception: Ask a coworker (10 min, 85–99%, no debt), offered only `COWORKER_HELPS_PER_DAY` (2)
+  times a day (`state.coworkerHelpsToday`).
   Sponsored results are bad at everything.
   With the **Dual monitors** upgrade, each bug in the list gets a Search button (left of the pay): one
   tap copies if needed, searches, and opens the bug at its answers (`Economy.quickSearch`). The list
   rows are `role="button"` divs, not `<button>`s, so they can hold it.
   **Shown chance = base + 5 per class taken − debt × 0.4 − difficulty (Easy 0, Medium 10, Hard 25)**, kept within
   5–99%; the shown number
-  is the real one. Debt and suspicion are added win or lose. A failed fix means copying and searching again.
+  is the real one. Debt is added win or lose. A failed fix means copying and searching again.
 - **Read the code:** 2 h, −30 tech debt, pays nothing.
-- **Tech debt 100%:** an outage. Suspicion +30, debt drops to 70.
-- **Suspicion:** −15 each night (more with the Mouse jiggler). At 100%: a surprise review (3 answers,
-  each with a pass chance in `jokes.js`, shown on the buttons, plus the Buzzword cheat sheet's bonus). Pass or fail, suspicion drops to 50; failing gives a strike. Strikes clear after 5
-  workdays with no new one. 3 strikes = **fired**: lose half your money and the rest of the day, then
-  you're rehired next morning with no strikes and no suspicion.
+- **Tech debt 100%:** an outage. It costs `OUTAGE_MINUTES` (1 h, or the rest of the day), adds 50 bugs
+  to the backlog, and debt drops to 70.
+- **No losing (v2.2):** suspicion, reviews, getting fired and going broke were removed. Expenses can take
+  money below $0; that only means saving up takes longer. Old saves' leftover fields are deleted in
+  `migrate`.
 - **Expenses:** paid at the end of each day: living costs ($60, +$10 a week for 10 weeks) plus a joke
-  receipt line. Below $0 = overdraft (warning); still below $0 after the next day = **broke**: money
-  resets to $0.
+  receipt line.
 - **Shop** (`content.js`):
   - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
-    for good, and −15 suspicion right away (`CLASS_SUCCESS_BONUS`, `CLASS_SUSPICION_DROP` in `economy.js`).
-  - **Work faster** and **Look less suspicious** upgrades (`UPGRADES`, by `group`), bought once, in
-    the order listed in each group (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next
-    one in each group (`Economy.nextUpgrade`), so later ones are a surprise: Learn Ctrl+C → Dual monitors → Ad blocker
-    → Headphones; Mouse jiggler → "Deep work" block → Buzzword cheat sheet → Busy-looking spreadsheet →
-    RGB lighting.
-    Effects: shorter actions, no sponsored results, less suspicion per answer, more suspicion fading
-    each night, a bonus to review pass chances.
+    for good (`CLASS_SUCCESS_BONUS` in `economy.js`).
+  - **Work faster** upgrades (`UPGRADES`, `group: 'speed'`), bought once, in the order listed
+    (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next one (`Economy.nextUpgrade`):
+    Learn Ctrl+C → Dual monitors → Ad blocker → Headphones.
 - **Goal:** build the custom AI computer ($2,000) in the Shop. That ends stage 1.
-- Being fired or going broke adds a letter to the **Termination letters** list (in How to play).
 
 ## Stage 2 rules (`economy.js`, "Stage 2" sections)
 
 Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything from stage 1 still works
-(bugs, Dev Search, Read the code, reviews, expenses, the Shop).
+(bugs, Dev Search, Read the code, expenses, the Shop).
 
 - **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12 usage). One answer,
   picked by weight from `AI_ANSWER_TYPES` (right, rewrite, can't-see, confident, made-up). Asking again
@@ -123,13 +118,12 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
 - **Goal:** every track at tier 3 (`SUB_AGENT_TIER`), then **Enable sub-agents** in the Shop ends
   stage 2. The goal bar shows tiers (n / 9).
 - **Balance:** the stage 2 simulation (starting with stage 1's Shop bought) takes about 400 actions
-  careful, 470 middle, 590 reckless (fired ~3×): about 30–35 minutes at ~4.5 s per action.
+  careful, 470 middle, 550 reckless: about 30–35 minutes at ~4.5 s per action.
 
-**Balance check (v1.2):** target 10–15 minutes. The owner's v1.1 playtest took 22 minutes for what the
-simulation counts as ~290 actions, so about 4.5 seconds per action; the target is ~140–200 actions.
-A Node simulation of three play styles (careful, middle, reckless) finishes in about 5 workdays and
-170–250 actions when buying everything in the Shop, or about 5–10 workdays and 120–330 actions when
-buying nothing. Reckless play (never reading the code) gets fired about once.
+**Balance check (v2.2, no suspicion):** target 10–15 minutes for stage 1. The owner's v1.1 playtest took
+22 minutes for what the simulation counts as ~290 actions, so about 4.5 seconds per action; the target is
+~140–200 actions. Buying everything in the Shop: careful ~150, middle ~170, reckless ~215 (outages cost an
+hour each). Buying nothing: ~130–165.
 
 ## Conventions
 
@@ -175,5 +169,5 @@ There is no test framework. Check changes by:
   the owner's Samsung Galaxy S24 (`360 × 780`, plus shorter heights for the browser bars, and `780 × 360`
   landscape), `320 × 568` (iPhone SE) and `390 × 844` (iPhone 13). Check for page errors and no page
   overflow, in both themes. To reach rare events, put a prepared save (made in Node with
-  `economy.js`) in `localStorage` before loading: e.g. `debt = 100, suspicion = 95` gives an outage
-  then a review; `stage = 2` starts in stage 2.
+  `economy.js`) in `localStorage` before loading: e.g. `debt = 100` gives an outage on the next answer;
+  `stage = 2` starts in stage 2.

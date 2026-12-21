@@ -45,20 +45,19 @@
   // Dev Search answer types. Each search shows ANSWERS_PER_SEARCH different
   // types. The numbers are random within each [low, high] range; `minutes` is
   // fixed per type, so time is a known cost. Balance rule: the longer an
-  // answer takes, the better its success is compared with the debt and
-  // suspicion it adds. The exception is Ask a coworker: fast and almost sure
-  // to work, but very suspicious. Sponsored results are bad at everything on
-  // purpose. Listed from fastest to slowest. Titles and flavour lines are in jokes.js (by `id`).
+  // answer takes, the better its success is compared with the debt it adds.
+  // The exception is Ask a coworker: fast, almost sure to work and no debt,
+  // but they only help COWORKER_HELPS_PER_DAY times a day (economy.js).
+  // Sponsored results are bad at everything on purpose. Fastest to slowest. Titles and flavour lines are in jokes.js (by `id`).
   //   success:   base chance of fixing the bug, in % (tech debt lowers it)
   //   debt:      tech debt added, win or lose
-  //   suspicion: suspicion added, win or lose
   const ANSWER_TYPES = [
-    { id: 'forum', minutes: 10, success: [10, 25], debt: [1, 3], suspicion: [1, 3] },
-    { id: 'coworker', minutes: 10, success: [85, 99], debt: [0, 0], suspicion: [25, 40] },
-    { id: 'sponsored', minutes: 15, success: [5, 15], debt: [10, 16], suspicion: [8, 14] },
-    { id: 'trycatch', minutes: 15, success: [55, 70], debt: [14, 20], suspicion: [6, 10] },
-    { id: 'accepted', minutes: 30, success: [75, 88], debt: [4, 8], suspicion: [1, 3] },
-    { id: 'blog', minutes: 45, success: [85, 95], debt: [2, 5], suspicion: [0, 2] },
+    { id: 'forum', minutes: 10, success: [10, 25], debt: [1, 3] },
+    { id: 'coworker', minutes: 10, success: [85, 99], debt: [0, 0] },
+    { id: 'sponsored', minutes: 15, success: [5, 15], debt: [10, 16] },
+    { id: 'trycatch', minutes: 15, success: [55, 70], debt: [14, 20] },
+    { id: 'accepted', minutes: 30, success: [75, 88], debt: [4, 8] },
+    { id: 'blog', minutes: 45, success: [85, 95], debt: [2, 5] },
   ];
 
   // How long each of your own actions takes, in minutes (before upgrades).
@@ -73,10 +72,7 @@
   //   searchMinutes / readCodeMinutes: that action now takes this long
   //   quickSearch: a Search button on each bug in the list (copies too, if needed)
   //   noSponsored: Dev Search stops showing sponsored results
-  //   suspicionMultiplier: suspicion from answers is multiplied by this (several multiply together)
-  //   suspicionDecay: suspicion fades this much more each night
-  //   reviewPassBonus: added to the pass chance (in %) of every review answer
-  // `group` sorts them in the Shop: 'speed' or 'suspicion'. Within a group they
+  // `group` sorts them in the Shop (only 'speed' for now). Within a group they
   // must be bought in the order listed here (each one needs the one before it).
   const UPGRADES = [
     { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 40, effect: { autoCopy: true },
@@ -87,23 +83,10 @@
       text: 'No more sponsored results in Dev Search.' },
     { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 150, effect: { readCodeMinutes: 90 },
       text: 'Read the code takes 1 h 30 min instead of 2 h.' },
-
-    { id: 'mouse-jiggler', group: 'suspicion', name: 'Mouse jiggler', cost: 50, effect: { suspicionDecay: 10 },
-      text: 'Always shows you as online. Suspicion fades 10% more each night.' },
-    { id: 'deep-work', group: 'suspicion', name: '"Deep work" calendar block', cost: 70, effect: { suspicionMultiplier: 0.8 },
-      text: 'Nobody bothers you between 9 and 5. Answers add 20% less suspicion.' },
-    { id: 'buzzwords', group: 'suspicion', name: 'Buzzword cheat sheet', cost: 110, effect: { reviewPassBonus: 15 },
-      text: '"Synergy", "scalable", "circle back". +15% chance to pass a review.' },
-    { id: 'spreadsheet', group: 'suspicion', name: 'Busy-looking spreadsheet', cost: 180, effect: { suspicionMultiplier: 0.75 },
-      text: 'Kept open on your second screen. Answers add 25% less suspicion.' },
-    { id: 'rgb', group: 'suspicion', name: 'RGB lighting', cost: 400, effect: { suspicionMultiplier: 0.85 },
-      text: '+0% performance. Looks like serious work: answers add 15% less suspicion.' },
   ];
 
   // Classes: a repeatable upgrade in tiers, taken in order. Each tier taken
-  // adds CLASS_SUCCESS_BONUS (economy.js) to every answer's chance for good,
-  // and lowers suspicion by CLASS_SUSPICION_DROP right away (you look like
-  // you're learning). The joke for each tier is in jokes.js (CLASS_TAKEN).
+  // adds CLASS_SUCCESS_BONUS (economy.js) to every answer's chance for good. The joke for each tier is in jokes.js (CLASS_TAKEN).
   const CLASSES = [
     { name: 'Watch a YouTube tutorial at 2× speed', cost: 30 },
     { name: 'Online course (90% off, ends today)', cost: 70 },
@@ -119,11 +102,11 @@
   // Search answers; the Accuracy and Speed tracks improve them (economy.js).
   // Titles and flavour lines are in jokes.js (AI_ANSWERS, by `id`).
   const AI_ANSWER_TYPES = [
-    { id: 'right', weight: 40, minutes: 10, success: [80, 95], debt: [2, 6], suspicion: [3, 6] },
-    { id: 'rewrite', weight: 20, minutes: 30, success: [70, 90], debt: [20, 30], suspicion: [5, 10] },
-    { id: 'cant-see', weight: 20, minutes: 15, success: [40, 60], debt: [5, 10], suspicion: [2, 5] },
-    { id: 'confident', weight: 12, minutes: 10, success: [10, 25], debt: [3, 8], suspicion: [3, 6] },
-    { id: 'made-up', weight: 8, minutes: 10, success: [5, 15], debt: [5, 10], suspicion: [5, 10] },
+    { id: 'right', weight: 40, minutes: 10, success: [80, 95], debt: [2, 6] },
+    { id: 'rewrite', weight: 20, minutes: 30, success: [70, 90], debt: [20, 30] },
+    { id: 'cant-see', weight: 20, minutes: 15, success: [40, 60], debt: [5, 10] },
+    { id: 'confident', weight: 12, minutes: 10, success: [10, 25], debt: [3, 8] },
+    { id: 'made-up', weight: 8, minutes: 10, success: [5, 15], debt: [5, 10] },
   ];
 
   // AI upgrade tracks: tiers bought in order, each paid up front. Only the

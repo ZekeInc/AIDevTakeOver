@@ -7,5 +7,4 @@
 - More jokes in `jokes.js`.
 - Playtest stage 2 and tune it to about 30 minutes (`AI_TRACKS` prices in `content.js`, stage 2 tuning in `economy.js`).
 - v3.0: stage 3, AI with sub-agents.
-- Decide the open questions at the end of `GAME_DESIGN.md` (restart point after being fired, strikes in
-  stage 1, the AI's name, the final title).
+- Decide the open questions at the end of `GAME_DESIGN.md` (the AI's name, the final title).

@@ -1,6 +1,7 @@
 // Game rules for stage 1 (Pre-AI: bugs, Dev Search, the workday clock, money,
-// tech debt, suspicion, expenses, reviews, getting fired and going broke) and
+// tech debt and expenses) and
 // stage 2 (AI: asking your own AI, its upgrade tracks, power and usage costs).
+// You can't lose: playing badly only makes the game take longer.
 // No page (DOM) code, so it loads in Node with require() for testing:
 //   node -e "const E=require('./economy.js'); console.log(E.newGame())"
 // Functions that change the game take the state object and change it in
@@ -48,23 +49,18 @@
   const SUCCESS_MIN = 5;                  // the shown chance never goes outside 5–95%
   const SUCCESS_MAX = 99;
 
-  const METER_MAX = 100;                  // tech debt and suspicion are 0–100%
+  const METER_MAX = 100;                  // tech debt is 0–100%
   const READ_CODE_DEBT = 30;              // Read the code lowers debt by this much
-  const OUTAGE_SUSPICION = 30;            // a 100% debt outage adds this much suspicion
+  const OUTAGE_MINUTES = 60;              // a 100% debt outage costs this much of your day...
   const DEBT_AFTER_OUTAGE = 70;           // ...and the panic fix leaves debt here
-  const SUSPICION_DECAY_PER_DAY = 15;      // suspicion fades a little overnight
-  const SUSPICION_AFTER_REVIEW = 50;      // a review (pass or fail) resets suspicion to this
 
-  const STRIKES_TO_FIRE = 3;              // strikes at once that get you fired
-  const STRIKE_EXPIRY_DAYS = 5;           // a strike wears off after this many workdays
-  const FIRED_MONEY_KEPT = 0.5;           // being fired costs half your money
+  const COWORKER_HELPS_PER_DAY = 2;       // "Ask a coworker" answers stop after this many uses a day
 
   const LIVING_COST_START = 60;           // daily living costs in week 1...
   const LIVING_COST_WEEKLY_RISE = 10;     // ...rising this much each week...
   const LIVING_COST_MAX_WEEKS = 10;       // ...for this many weeks, then it stays put
 
-  const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance...
-  const CLASS_SUSPICION_DROP = 15;        // ...and lowers suspicion by this much right away
+  const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance
 
   const AI_COMPUTER_COST = 2000;          // stage 1 goal: build a custom AI computer
 
@@ -114,13 +110,11 @@
 
   // The combined effect of every upgrade owned, e.g. { searchMinutes: 5 }.
   function upgradeEffects(state) {
-    const effects = { suspicionMultiplier: 1, suspicionDecay: 0, reviewPassBonus: 0 };
+    const effects = {};
     for (const upgrade of Content.UPGRADES) {
       if (!hasUpgrade(state, upgrade.id)) continue;
       for (const key of Object.keys(upgrade.effect)) {
-        if (key === 'suspicionMultiplier') effects[key] *= upgrade.effect[key];      // stack by multiplying
-        else if (key === 'suspicionDecay' || key === 'reviewPassBonus') effects[key] += upgrade.effect[key]; // stack by adding
-        else effects[key] = upgrade.effect[key];
+        effects[key] = upgrade.effect[key];
       }
     }
     return effects;
@@ -165,7 +159,6 @@
     state.money -= course.cost;
     const line = Jokes.CLASS_TAKEN[state.classTier] || pick(rand, Jokes.CLASS_TAKEN);
     state.classTier++;
-    state.suspicion = Math.max(0, state.suspicion - CLASS_SUSPICION_DROP);
     return { ok: true, course, line };
   }
 
@@ -184,11 +177,9 @@
   // The time of day as minutes since midnight (for showing the clock).
   const clockMinute = (state) => DAY_START_MINUTE + state.minute;
 
-  // Every action is blocked while a review or an end-of-day is waiting.
+  // Every action is blocked once the stage's goal is done (waiting for the next version).
   function blocked(state) {
-    if (state.stageComplete) return 'complete';
-    if (state.pendingReview) return 'review';
-    return '';
+    return state.stageComplete ? 'complete' : '';
   }
 
   // Spends time on an action. Returns false (and spends nothing) if it doesn't fit.
@@ -251,9 +242,7 @@
       minute: 0,            // minutes of today's workday used so far
       money: 0,
       debt: 0,              // tech debt, 0–100
-      suspicion: 0,         // 0–100
-      strikes: [],          // the day each current strike was given
-      overdraft: false,     // couldn't pay yesterday's expenses
+      coworkerHelpsToday: 0, // "Ask a coworker" answers used today
       bugs: [],
       nextBugId: 1,
       upgrades: [],
@@ -265,10 +254,8 @@
       aiUsageToday: 0,      // $ of AI asks today, billed at the end of the day
       aiLine: '',           // the AI's latest chat line
       earnedToday: 0,
-      pendingReview: null,  // index into Jokes.REVIEW_QUESTIONS while a review is waiting
       stageComplete: false,
-      letters: [],          // termination letters collected
-      stats: { fixed: 0, failed: 0, searches: 0, fired: 0, broke: 0, outages: 0, aiAsks: 0 },
+      stats: { fixed: 0, failed: 0, searches: 0, outages: 0, aiAsks: 0 },
     };
     refillBugs(state, rand);
     return state;
@@ -302,6 +289,9 @@
       state.backlog = Math.max(0, BACKLOG_START - state.stats.fixed);
       state.backlogAtDayStart = state.backlog;
     }
+    if (!state.coworkerHelpsToday) state.coworkerHelpsToday = 0;
+    // v2.2 removed suspicion, reviews, firing and going broke: drop their leftovers.
+    ['suspicion', 'strikes', 'overdraft', 'pendingReview', 'letters'].forEach((key) => { delete state[key]; });
     state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
   }
@@ -331,7 +321,6 @@
       minutes: type.minutes,
       baseSuccess: randInt(rand, type.success[0], type.success[1]),
       debt: randInt(rand, type.debt[0], type.debt[1]),
-      suspicion: randInt(rand, type.suspicion[0], type.suspicion[1]),
     };
   }
 
@@ -340,9 +329,10 @@
     const bug = findBug(state, bugId);
     if (!bug || !isCopied(state, bug) || bug.answers || blocked(state)) return { ok: false };
     if (!spend(state, actionMinutes(state, 'search'))) return { ok: false, reason: 'time' };
-    // Pick different answer types at random (no sponsored results with the ad blocker).
-    const types = Content.ANSWER_TYPES.filter(
-      (type) => !(type.id === 'sponsored' && upgradeEffects(state).noSponsored));
+    // Pick different answer types at random: no sponsored results with the ad
+    // blocker, and no coworker once they've helped enough today.
+    const types = Content.ANSWER_TYPES.filter((type) => !(type.id === 'sponsored' && upgradeEffects(state).noSponsored)
+      && !(type.id === 'coworker' && state.coworkerHelpsToday >= COWORKER_HELPS_PER_DAY));
     const chosen = [];
     while (chosen.length < ANSWERS_PER_SEARCH && types.length) {
       chosen.push(types.splice(Math.floor(rand() * types.length), 1)[0]);
@@ -376,30 +366,22 @@
     return Math.round(clamp(chance, SUCCESS_MIN, SUCCESS_MAX));
   }
 
-  // Suspicion an answer adds after upgrades (rounded to whole %).
-  function answerSuspicion(state, answer) {
-    return Math.round(answer.suspicion * upgradeEffects(state).suspicionMultiplier);
-  }
-
   // Applies the consequences of high meters. Returns events for the UI to show.
   function checkMeters(state, rand) {
     const events = [];
     if (state.debt >= METER_MAX) {
-      // Production goes down: suspicion jumps, and a panic fix trims the debt.
+      // Production goes down: you lose an hour (or the rest of the day) to the
+      // panic fix, which trims the debt.
       state.debt = DEBT_AFTER_OUTAGE;
-      state.suspicion = Math.min(METER_MAX, state.suspicion + OUTAGE_SUSPICION);
+      state.minute = Math.min(WORKDAY_MINUTES, state.minute + OUTAGE_MINUTES);
       state.stats.outages++;
       addBacklog(state, OUTAGE_BUGS);
       events.push({ kind: 'outage', text: pick(rand, Jokes.OUTAGE) });
     }
-    if (state.suspicion >= METER_MAX && state.pendingReview === null) {
-      state.pendingReview = Math.floor(rand() * Jokes.REVIEW_QUESTIONS.length);
-      events.push({ kind: 'review' });
-    }
     return events;
   }
 
-  // Use one Dev Search answer on a bug. Time, debt and suspicion are spent win
+  // Use one Dev Search answer on a bug. Time and debt are spent win
   // or lose; a fix pays and removes the bug, a failure means searching again.
   function chooseAnswer(state, bugId, answerIndex, rand) {
     rand = rand || Math.random;
@@ -414,7 +396,7 @@
   }
 
   // Tries an answer (from Dev Search or the AI) on a bug: spends its time,
-  // rolls its chance, adds its debt and suspicion, pays if it worked.
+  // rolls its chance, adds its debt, pays if it worked.
   function applyAnswer(state, bug, answer, rand) {
     if (!spend(state, answer.minutes)) return { ok: false, reason: 'time' };
 
@@ -423,7 +405,7 @@
     const fixed = rand() * 100 < chance;
     state.debt = Math.min(METER_MAX, state.debt + answer.debt);
     addBacklog(state, Math.round(answer.debt * BUGS_PER_DEBT_POINT)); // tech debt makes more bugs
-    state.suspicion = Math.min(METER_MAX, state.suspicion + answerSuspicion(state, answer));
+    if (answer.type === 'coworker') state.coworkerHelpsToday++;
 
     if (fixed) {
       state.backlog = Math.max(0, state.backlog - 1);
@@ -486,7 +468,6 @@
       minutes: Math.max(1, Math.round(type.minutes * speedFactor(state))),
       baseSuccess: randInt(rand, type.success[0], type.success[1]) + accuracy * ACCURACY_SUCCESS_PER_TIER,
       debt: Math.round(randInt(rand, type.debt[0], type.debt[1]) * (1 - accuracy * ACCURACY_DEBT_CUT_PER_TIER)),
-      suspicion: randInt(rand, type.suspicion[0], type.suspicion[1]),
     };
   }
 
@@ -550,50 +531,6 @@
     return { ok: true, line: pick(rand, Jokes.READ_CODE) };
   }
 
-  // ---------- Reviews and strikes ----------
-
-  // Strikes wear off STRIKE_EXPIRY_DAYS workdays after the newest one.
-  function expireStrikes(state) {
-    const newest = Math.max.apply(null, state.strikes.concat([0]));
-    if (newest && state.day - newest >= STRIKE_EXPIRY_DAYS) state.strikes = [];
-  }
-
-  // A review answer's pass chance in %, after upgrades (shown to the player).
-  function reviewPassChance(state, answer) {
-    return Math.min(SUCCESS_MAX, answer.pass + upgradeEffects(state).reviewPassBonus);
-  }
-
-  // Answer the waiting surprise review. Returns { passed, fired, line, letter }.
-  function answerReview(state, answerIndex, rand) {
-    rand = rand || Math.random;
-    if (state.pendingReview === null) return { ok: false };
-    const question = Jokes.REVIEW_QUESTIONS[state.pendingReview];
-    const answer = question.answers[answerIndex];
-    if (!answer) return { ok: false };
-    state.pendingReview = null;
-    state.suspicion = SUSPICION_AFTER_REVIEW;
-    const passed = rand() * 100 < reviewPassChance(state, answer);
-    if (passed) return { ok: true, passed, line: pick(rand, Jokes.REVIEW_PASSED) };
-
-    state.strikes.push(state.day);
-    const result = { ok: true, passed, line: pick(rand, Jokes.REVIEW_FAILED), fired: false };
-    if (state.strikes.length >= STRIKES_TO_FIRE) Object.assign(result, fire(state, rand));
-    return result;
-  }
-
-  // Fired: you lose half your money and today, and are rehired next morning
-  // with a clean slate. (Where to restart is still an open design question.)
-  function fire(state, rand) {
-    const letter = pick(rand, Jokes.LETTERS_FIRED);
-    state.letters.push({ kind: 'fired', day: state.day, text: letter });
-    state.stats.fired++;
-    state.money = Math.floor(state.money * FIRED_MONEY_KEPT);
-    state.strikes = [];
-    state.suspicion = 0;
-    state.minute = WORKDAY_MINUTES; // the rest of the day is gone
-    return { fired: true, letter, rehired: pick(rand, Jokes.REHIRED) };
-  }
-
   // ---------- End of day ----------
 
   // Tonight's bill so far, without the joke line (shown on the End day button).
@@ -606,7 +543,8 @@
     return LIVING_COST_START + LIVING_COST_WEEKLY_RISE * risingWeeks;
   }
 
-  // Ends the workday: pays expenses, handles overdraft, starts the next day.
+  // Ends the workday: pays expenses (money can go below $0; you can't go
+  // broke, it just takes longer), and starts the next day.
   // Returns a summary for the end-of-day pop-up.
   function endDay(state, rand) {
     rand = rand || Math.random;
@@ -628,28 +566,11 @@
       line: pick(rand, Jokes.DAY_END),
       backlogFrom: state.backlogAtDayStart, // the backlog this morning...
       backlogTo: state.backlog,             // ...and now
-      warning: false,  // went into overdraft today
-      broke: false,    // still in overdraft from yesterday: lost
+      inOverdraft: false, // below $0 after paying
     };
 
     state.money -= total;
-    if (state.money < 0) {
-      if (state.overdraft) {
-        // Two days running without paying: broke. Debts are written off.
-        summary.broke = true;
-        summary.letter = pick(rand, Jokes.LETTERS_BROKE);
-        summary.freshStart = pick(rand, Jokes.FRESH_START);
-        state.letters.push({ kind: 'broke', day: state.day, text: summary.letter });
-        state.stats.broke++;
-        state.money = 0;
-        state.overdraft = false;
-      } else {
-        summary.warning = true;
-        state.overdraft = true;
-      }
-    } else {
-      state.overdraft = false;
-    }
+    summary.inOverdraft = state.money < 0;
 
     // Next morning.
     state.day++;
@@ -658,9 +579,7 @@
     state.backlogAtDayStart = state.backlog;
     state.aiUsageToday = 0;
     if (isAIStage(state)) aiSays(state, 'morning', rand);
-    const decay = SUSPICION_DECAY_PER_DAY + upgradeEffects(state).suspicionDecay;
-    state.suspicion = Math.max(0, state.suspicion - decay);
-    expireStrikes(state);
+    state.coworkerHelpsToday = 0;
     summary.newBugs = refillBugs(state, rand);
     summary.weekStarted = (state.day - 1) % DAYS_PER_WEEK === 0;
     summary.nextLivingCost = livingCost(state.day);
@@ -682,15 +601,15 @@
 
   return {
     // tuning values the UI needs
-    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, STRIKES_TO_FIRE, AI_COMPUTER_COST, BACKLOG_START,
-    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, CLASS_SUSPICION_DROP, SUB_AGENT_TIER, POWER_BILL,
+    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, AI_COMPUTER_COST, BACKLOG_START,
+    SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, COWORKER_HELPS_PER_DAY, OUTAGE_MINUTES, SUB_AGENT_TIER, POWER_BILL,
     // state
     newGame, newGameAtStage2, migrate, findBug, weekOf, livingCost, expensesSoFar,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
-    copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, answerSuspicion, chooseAnswer, readCode,
-    answerReview, reviewPassChance, endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
+    copyError, isCopied, autoCopy, search, hasQuickSearch, quickSearch, successChance, chooseAnswer, readCode,
+    endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
     // stage 2
     isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, askAI, useAIAnswer, nextAITier, upgradeAI,

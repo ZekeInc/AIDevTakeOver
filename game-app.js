@@ -71,7 +71,7 @@
     meter.dataset.level = level || '';
   }
 
-  // Warning level for debt and suspicion: amber from 50%, red from 75%.
+  // Warning level for tech debt: amber from 50%, red from 75%.
   const meterLevel = (value) => (value >= 75 ? 'high' : value >= 50 ? 'mid' : '');
 
   function drawStatus() {
@@ -84,11 +84,6 @@
     const left = Economy.minutesLeft(state);
     setMeter('time-meter', left / Economy.WORKDAY_MINUTES, formatDuration(left) + ' left', left < 60 ? 'mid' : '');
     setMeter('debt-meter', state.debt / Economy.METER_MAX, state.debt + '%', meterLevel(state.debt));
-    const strikes = state.strikes.length
-      ? ' · ' + '✕'.repeat(state.strikes.length) + ' strike' + (state.strikes.length > 1 ? 's' : '')
-      : '';
-    setMeter('suspicion-meter', state.suspicion / Economy.METER_MAX, state.suspicion + '%' + strikes,
-      meterLevel(state.suspicion));
     // The whole game's goal: the bar fills as the backlog is cleared.
     const cleared = Economy.BACKLOG_START - state.backlog;
     setMeter('backlog-meter', Math.max(0, cleared) / Economy.BACKLOG_START,
@@ -163,7 +158,6 @@
     stats.appendChild(make('span', 'stat time', formatDuration(answer.minutes)));
     stats.appendChild(make('span', 'stat chance', Economy.successChance(state, bug, answer) + '% chance'));
     stats.appendChild(make('span', 'stat debt', '+' + answer.debt + ' debt'));
-    stats.appendChild(make('span', 'stat suspicion', '+' + Economy.answerSuspicion(state, answer) + ' suspicion'));
     card.appendChild(stats);
     if (!minutesFit) card.appendChild(make('span', 'answer-line', "Won't fit in today's time."));
     return card;
@@ -272,7 +266,7 @@
   //   rows:    optional [[label, value], …] table (receipts, stats)
   //   buttons: [{ label, value, cls }]; the first is focused
   //   dismissValue: value for Escape / tapping outside / back. Leave it out for
-  //            pop-ups that need an answer (a review).
+  //            pop-ups that need an answer.
   const dialogModal = byId('dialog-modal');
   let dialogResolve = null;
   let dialogDismissValue;
@@ -334,12 +328,10 @@
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
       ['Production outages', String(state.stats.outages)],
-      ['Times fired', String(state.stats.fired)],
-      ['Times broke', String(state.stats.broke)],
     ]);
   }
 
-  // ---------- Events: outages, reviews, firing ----------
+  // ---------- Events: outages ----------
 
   // Shows the events from an action one after another.
   async function showEvents(events) {
@@ -347,52 +339,14 @@
       if (event.kind === 'outage') {
         await dialog({
           title: 'Outage',
-          lines: [event.text, { text: 'Tech debt hit 100%. Suspicion jumped, and the panic fix left debt at 70%.', cls: 'bad' }],
+          lines: [event.text, { text: 'Tech debt hit 100%. The panic fix took ' + formatDuration(Economy.OUTAGE_MINUTES)
+            + ' of your day, added bugs to the backlog, and left debt at 70%.', cls: 'bad' }],
           buttons: [{ label: 'Blame DNS', value: true }],
           dismissValue: true,
         });
-      } else if (event.kind === 'review') {
-        await runReview();
       }
       update();
     }
-  }
-
-  async function runReview() {
-    const question = Jokes.REVIEW_QUESTIONS[state.pendingReview];
-    const choice = await dialog({
-      title: 'Surprise performance review',
-      lines: ['Suspicion hit 100%. Your boss wants a word.', { text: question.asks, cls: 'quote' }],
-      buttons: question.answers.map((answer, index) => ({
-        label: answer.text + '  (' + Economy.reviewPassChance(state, answer) + '% pass)',
-        value: index,
-        cls: 'choice',
-      })),
-    });
-    const result = Economy.answerReview(state, choice);
-    save();
-    if (result.passed) {
-      await dialog({ title: 'Review passed', lines: [result.line], buttons: [{ label: 'Back to work', value: true }], dismissValue: true });
-      return;
-    }
-    const strikesLeft = Economy.STRIKES_TO_FIRE - state.strikes.length;
-    if (!result.fired) {
-      await dialog({
-        title: 'Review failed',
-        lines: [result.line, { text: strikesLeft + ' more and you\'re fired. Strikes wear off after 5 quiet workdays.', cls: 'bad' }],
-        buttons: [{ label: 'Back to work', value: true }],
-        dismissValue: true,
-      });
-      return;
-    }
-    openBugId = null;
-    await dialog({
-      title: 'You\'re fired',
-      lines: [{ text: result.letter, cls: 'quote' }, 'You lost half your money and the rest of today.', result.rehired],
-      buttons: [{ label: 'Start tomorrow', value: true }],
-      dismissValue: true,
-    });
-    await endDay(true); // straight on to the next morning
   }
 
   // ---------- Actions ----------
@@ -416,7 +370,7 @@
       const result = Economy.isAIStage(state) ? Economy.askAI(state, bugId) : Economy.quickSearch(state, bugId);
       if (result.reason === 'time') return outOfTime();
       if (!result.ok) return;
-      openBug(bugId, 'Pick an answer. You get its debt and suspicion either way.');
+      openBug(bugId, 'Pick an answer. You get its tech debt either way.');
       const first = byId(Economy.isAIStage(state) ? 'ai-answer' : 'answers').querySelector('.answer:not([disabled])');
       if (first) first.focus();
       return;
@@ -448,7 +402,7 @@
   byId('search-btn').addEventListener('click', () => {
     const result = Economy.search(state, openBugId);
     if (result.reason === 'time') return outOfTime();
-    if (result.ok) update('Pick an answer. You get its debt and suspicion either way.');
+    if (result.ok) update('Pick an answer. You get its tech debt either way.');
     const first = byId('answers').querySelector('.answer:not([disabled])');
     if (first) first.focus();
   });
@@ -496,10 +450,9 @@
   });
 
   byId('end-day').addEventListener('click', () => {
-    if (state.pendingReview !== null) return;
     const left = Economy.minutesLeft(state);
     if (left >= LONG_DAY_LEFT_MINUTES && !confirm('End the day with ' + formatDuration(left) + ' left?')) return;
-    endDay(false);
+    endDay();
   });
 
   // "Backlog: 99,990 → 99,982 (8 fewer)." Tech debt can make it go up.
@@ -512,7 +465,7 @@
   }
 
   // Ends the day and shows the summary. `afterFiring`: the day was already lost.
-  async function endDay(afterFiring) {
+  async function endDay() {
     const summary = Economy.endDay(state);
     if (!summary.ok) return;
     openBugId = null;
@@ -520,8 +473,8 @@
     const rows = [['Earned today', formatMoney(summary.earned)]];
     for (const row of summary.receipt) rows.push([row[0], '−' + formatMoney(row[1])]);
     rows.push(['Money now', formatMoney(state.money), 'total']);
-    const lines = afterFiring ? [] : [summary.line];
-    if (summary.warning) lines.push({ text: 'You couldn\'t cover today\'s expenses. You\'re in overdraft: earn enough tomorrow or you go broke.', cls: 'bad' });
+    const lines = [summary.line];
+    if (summary.inOverdraft) lines.push({ text: 'You\'re below $0. The bank charges nothing; it just judges you.', cls: 'bad' });
     if (summary.newBugs.regressions) {
       lines.push(summary.newBugs.regressions + ' of the new bugs are your own (tech debt). They pay half.');
     }
@@ -534,15 +487,7 @@
       buttons: [{ label: 'Start day ' + state.day, value: true }],
       dismissValue: true,
     });
-    if (summary.broke) {
-      await dialog({
-        title: 'You\'re broke',
-        lines: [{ text: summary.letter, cls: 'quote' }, 'Your debts were written off and you start again from $0.', summary.freshStart],
-        buttons: [{ label: 'Back to work', value: true }],
-        dismissValue: true,
-      });
-    }
-    update(afterFiring ? 'First day back. Nobody mentions it.' : 'Good morning. ' + state.bugs.length + ' bugs waiting.');
+    update('Good morning. ' + state.bugs.length + ' bugs waiting.');
   }
 
   // ---------- Shop ----------
@@ -556,7 +501,6 @@
   // Shop sections, in order. Upgrades are grouped by `group` in content.js.
   const SHOP_GROUPS = [
     ['speed', 'Work faster'],
-    ['suspicion', 'Look less suspicious'],
   ];
 
   function shopItem(className, name, text, buttonLabel, disabled) {
@@ -594,8 +538,7 @@
     items.appendChild(make('h3', 'shop-group', 'Classes'));
     const course = Economy.nextClass(state);
     const taken = state.classTier + ' of ' + Content.CLASSES.length + ' taken. ';
-    const effect = 'Each one: +' + Economy.CLASS_SUCCESS_BONUS + '% chance on every answer, −'
-      + Economy.CLASS_SUSPICION_DROP + ' suspicion now.';
+    const effect = 'Each one: +' + Economy.CLASS_SUCCESS_BONUS + '% chance on every answer.';
     const classItem = course
       ? shopItem('', course.name, taken + effect, 'Take · ' + formatMoney(course.cost), state.money < course.cost)
       : shopItem('owned', 'All classes taken', 'You are now overqualified to copy and paste.', 'Done', true);
@@ -686,25 +629,16 @@
     });
   });
 
-  // ---------- How to play, letters, Start over ----------
+  // ---------- How to play, Start over ----------
 
   const showHelp = UI.popup(byId('help-modal'), () => byId('help-modal').querySelector('.rules'));
   byId('help-modal').querySelector('.rules').tabIndex = -1;
 
-  function drawLetters() {
-    byId('letters').hidden = !state.letters.length;
-    const list = byId('letters-list');
-    list.textContent = '';
-    for (const letter of state.letters) {
-      list.appendChild(make('li', '', 'Day ' + letter.day + ': ' + letter.text));
-    }
-  }
-
-  byId('help-open').addEventListener('click', () => { drawLetters(); showHelp(true); });
+  byId('help-open').addEventListener('click', () => showHelp(true));
   byId('help-close').addEventListener('click', () => showHelp(false));
 
   byId('restart').addEventListener('click', () => {
-    if (!confirm('Start over from day 1? Your progress and letters will be lost.')) return;
+    if (!confirm('Start over from day 1? Your progress will be lost.')) return;
     state = Economy.newGame();
     openBugId = null;
     showHelp(false);
@@ -724,9 +658,8 @@
   // ---------- Start ----------
 
   draw();
-  if (state.pendingReview !== null) runReview().then(() => update()); // closed mid-review
   let helpSeen = false;
   try { helpSeen = !!localStorage.getItem(HELP_SEEN_KEY); localStorage.setItem(HELP_SEEN_KEY, '1'); } catch (e) { /* ignore */ }
-  if (!helpSeen) { drawLetters(); showHelp(true, byId('help-open')); }
+  if (!helpSeen) showHelp(true, byId('help-open'));
   else setMessage(state.stageComplete ? '' : 'Pick a bug to start.');
 })();
