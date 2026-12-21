@@ -68,7 +68,7 @@ and they speed up massively as you go.
 | Money | Fixed bugs | Buying upgrades and paying expenses |
 | Time | Resets each workday | Every action you take |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
-| Suspicion | Outages, odd answers in meetings, being too fast | At 100%: surprise review |
+| Suspicion | Outages, suspicious answers, being too fast | At 100%: surprise review |
 
 On their own, both meters are setbacks to laugh at. You only lose by ignoring them for a long time (see
 **Getting fired**).
@@ -152,7 +152,7 @@ back: HR's AI rehires you, because your résumé was also written by AI.
 
 **Extra jokes for losing:**
 
-- A different firing scene depending on what caused the last strike (outage, meeting, email, code question).
+- A different firing scene depending on what caused the last strike (outage, AI-written code, code question).
 - A "Termination letters" collection, so players have a reason to get fired on purpose.
 - Being fired changes a few later lines: coworkers welcome you as the new hire, again.
 - Letter ideas: "We are letting you go. We are keeping your agents." / "Your replacement started this
@@ -229,9 +229,9 @@ The goal is now the backlog, so duties are no longer "shares of your job".
 - **Code review** becomes a stage 3 option: send sub-agents to **clean the code**, which lowers tech debt
   (and so stops tech debt adding bugs to the backlog). The choice: every sub-agent cleaning is one not
   fixing bugs.
-- **Email** and **stand-up** go into the ideas backlog for later (see **Later ideas**).
 
-Other duties (testing, meetings, writing new features, the performance review as a duty) were dropped.
+All other duties (email, stand-up, testing, meetings, writing new features, the performance review as a
+duty) were dropped.
 
 ## Stages
 
@@ -327,7 +327,7 @@ How it could play *(proposed)*:
 1. The last performance review: your AI and your boss's AI meet, and both agree you are exceptional.
 2. The big tap button changes from **Paste code** to **Do nothing**. Tapping it does nothing, and you
    are paid anyway.
-3. Final stats: lines written, lines understood (0), meetings attended, meetings you were awake for.
+3. Final stats: bugs fixed, lines understood (0), bugs your AI fixed, bugs your AI created.
 4. The game stays open as a "passive income" screen, with money ticking up and new jokes now and then.
 
 Ending joke ideas:
@@ -414,13 +414,6 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 4. Getting fired, going broke, random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
 6. Balancing each stage to its time. Jokes are added all the way through
-
-## Later ideas
-
-Parked for a future version:
-
-- **Email:** pick a reply by hand; later an auto-reply ("Per my last email").
-- **Daily stand-up:** pick a believable update; later an AI voice clone gives it.
 
 ## Open questions
 
