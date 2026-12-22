@@ -922,17 +922,39 @@
         const entry = shopItem('', type.name + ' (you have ' + formatCount(state.s3.agents[type.id]) + ')',
           agentStats(type) + '. ' + type.joke, 'Hire · ' + formatMoney(cost), state.money < cost);
         entry.button.dataset.agent = type.id;
+        entry.button.dataset.count = '1';
+        entry.item.appendChild(batchButtons(type.id));
         items.appendChild(entry.item);
       }
     }
   }
 
+  // Hire several at once: ×10, ×100 and Max, each with its total price.
+  const BATCH_SIZES = [10, 100, 'max'];
+  function batchButtons(typeId) {
+    const row = make('div', 'hire-row');
+    for (const size of BATCH_SIZES) {
+      const quote = Economy.batchQuote(state, typeId, size);
+      const label = size === 'max' ? 'Max (' + formatShort(quote.count) + ')' : '×' + size;
+      const button = make('button', 'buy batch');
+      button.appendChild(make('span', 'batch-count', label));
+      button.appendChild(make('span', 'batch-price', quote.count ? formatMoney(quote.cost, true) : '$0'));
+      button.dataset.agent = typeId;
+      button.dataset.count = String(size);
+      button.disabled = !quote.count || state.money < quote.cost;
+      row.appendChild(button);
+    }
+    return row;
+  }
+
   byId('hire-items').addEventListener('click', (event) => {
     const button = event.target.closest('button.buy');
     if (!button || button.disabled) return;
-    const result = Economy.hireAgent(state, button.dataset.agent);
+    const size = button.dataset.count === 'max' ? 'max' : Number(button.dataset.count);
+    const result = Economy.hireAgents(state, button.dataset.agent, size);
     if (!result.ok) return;
-    update('Hired: ' + result.type.name + '.', 'good');
+    const who = result.count === 1 ? result.type.name : formatCount(result.count) + ' × ' + result.type.name;
+    update('Hired: ' + who + ' for ' + formatMoney(result.cost) + '.', 'good');
     drawHire();
   });
 
@@ -942,8 +964,10 @@
     lastSignatures[name] = signature;
     drawFn();
   }
+  // Redraw the Hire menu only when a count or what you can afford changes.
   const hireSignature = () => Content.AGENT_TYPES.map((type) =>
-    state.s3.agents[type.id] + (state.money >= Economy.agentCost(state, type.id) ? 'y' : 'n')).join(',');
+    state.s3.agents[type.id] + (state.money >= Economy.agentCost(state, type.id) ? 'y' : 'n')
+    + BATCH_SIZES.map((size) => { const q = Economy.batchQuote(state, type.id, size); return state.money >= q.cost ? q.count : 0; }).join('.')).join(',');
   const skillSignature = () => skillSections().map((section) => section.branches.map((branch) =>
     branch[1].map((node) => node.status + node.name).join('')).join('|') + (section.goal ? section.goal.status : '')).join('/');
 

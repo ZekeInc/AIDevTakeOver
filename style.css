@@ -549,6 +549,16 @@ button:disabled { cursor: default; opacity: 0.5; }
 .shop-name { font-weight: 700; }
 .shop-text { color: var(--muted); font-size: 0.85rem; }
 .rules .shop-item button.buy { min-height: 40px; margin-top: 6px; }
+.rules .shop-item .hire-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.rules .shop-item button.batch {
+  display: grid;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 2px;
+  line-height: 1.15;
+}
+.batch-count { font-weight: 700; }
+.batch-price { font-size: 0.75rem; opacity: 0.85; }
 .rules .shop-item.owned button.buy { background: var(--surface); color: var(--muted); border-color: var(--line); }
 
 /* ===================== Small and short screens ===================== */
