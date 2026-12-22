@@ -8,7 +8,7 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** all three stages (v3.0): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
 **AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
@@ -136,7 +136,8 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   code cleanup (Linter bot, Refactor agent, "Rewrite it in Rust" agent) and the Agent that hires agents
   (hires Juniors each day). Each extra one of a type you hire yourself costs `HIRE_COST_GROWTH` (×1.15)
   more (`s3.bought`; agents that hiring agents add don't raise the price). You start with
-  `STARTER_INTERNS` (2).
+  `STARTER_INTERNS` (2). Each card has **Hire**, **×10**, **×100** and **Max** (`batchQuote` prices a
+  batch agent by agent; `hireAgents(state, type, count | 'max')`).
 - **Rate limit:** each agent type uses `requests` a day; the team shares `REQUEST_LIMIT` (10) a day,
   multiplied by the Efficiency skills (`limitMult`: ×3, ×4, ×10). Past the limit, `workingShare` gives
   every agent the same cut. Nothing costs money to keep running, so the team can't stall.

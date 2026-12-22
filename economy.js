@@ -722,6 +722,41 @@
     return { ok: true, type, cost, line: aiSays(state, 'hire', rand) };
   }
 
+  // ---------- Hiring several at once ----------
+  // Prices go up with each agent hired, so a batch is priced agent by agent.
+  const MAX_BATCH = 100000;   // safety cap on one "Hire max" (never reached in play)
+
+  // How many of a type you'd get and what they'd cost, for `count` agents or
+  // 'max' (as many as your money buys). Returns { count, cost }.
+  function batchQuote(state, typeId, count) {
+    const type = agentType(typeId);
+    const hireMult = skillEffects(state).hireMult;
+    const limit = count === 'max' ? MAX_BATCH : count;
+    let bought = state.s3.bought[typeId];
+    let total = 0;
+    let got = 0;
+    while (got < limit) {
+      const price = Math.max(1, Math.round(type.cost * Math.pow(HIRE_COST_GROWTH, bought) * hireMult));
+      if (count === 'max' && total + price > state.money) break;
+      total += price;
+      bought++;
+      got++;
+    }
+    return { count: got, cost: total };
+  }
+
+  // Hire `count` agents of a type (or 'max'). All or nothing for a number.
+  function hireAgents(state, typeId, count, rand) {
+    const type = agentType(typeId);
+    if (!type || !isStage3(state) || blocked(state)) return { ok: false };
+    const quote = batchQuote(state, typeId, count);
+    if (!quote.count || state.money < quote.cost) return { ok: false, reason: 'money' };
+    state.money -= quote.cost;
+    state.s3.agents[typeId] += quote.count;
+    state.s3.bought[typeId] += quote.count;
+    return { ok: true, type, count: quote.count, cost: quote.cost, line: aiSays(state, 'hire', rand) };
+  }
+
   // What the whole team does in one workday if all of it works (before tech
   // debt's penalty and the request limit).
   function teamPerDay(state) {
@@ -918,6 +953,6 @@
     DAY_SECONDS, STAGE3_PAY, HAND_FIX_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
     isStage3, startStage3, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
     endlessById, endlessLevel, endlessCost, endlessBlocker, buyEndless,
-    agentCost, hireAgent, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
+    agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
   };
 });

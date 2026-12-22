@@ -200,7 +200,8 @@ Ideas *(proposed)*:
 - **Code cleanup types:** Linter bot (small debt cut each day), Refactor agent (big cut, slow), "Rewrite it in
   Rust" agent (huge cut, joke cost).
 - **Buying more** of a type costs more each time (like Cookie Clicker buildings). Only agents you hire
-  yourself raise the price; the ones hiring agents add don't.
+  yourself raise the price; the ones hiring agents add don't. Hire one, 10, 100 or as many as you can
+  afford (Max) at once (v3.1).
 - **Rate limit:** each sub-agent uses some AI requests a day, and the team shares a daily limit. Past the
   limit, every agent gets the same cut and the rest sit idle. It costs nothing, so the team never stalls.
   The Efficiency branch raises the limit.
