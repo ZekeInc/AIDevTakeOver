@@ -3,7 +3,7 @@
 A satirical incremental web game. You are a new developer with no coding knowledge, working towards
 fully automating your own job with AI before anyone notices.
 
-Status: stages 1 (Pre-AI) and 2 (AI) built, v2.0. Started 2026-12-17.
+Status: all three stages built, v3.0. Started 2026-12-17.
 
 Repository: https://github.com/ZekeInc/AIDevTakeOver
 
@@ -14,16 +14,18 @@ starting suggestion to keep, change or delete.
 
 - **Genre:** incremental / clicker, like Cookie Clicker. Buy upgrades, get work done faster.
 - **Player:** a contractor at a corporation who can't code, paid per bug fixed.
-- **Goal:** clear the **backlog of 100,000 bugs**. Tech debt creates more bugs. The whole backlog should be
-  cleared in about an hour of play.
+- **Goal:** clear the **backlog of 9,223,372,036,854,775,807 bugs**, the biggest number a 64-bit integer can
+  hold (v3.0). Tech debt creates more bugs.
 - **Stage goals stay the same:** stage 1 ends with the AI computer, stage 2 with sub-agents. Stage 3 speeds up
   bug fixing at a massive rate the further you get, and clears the rest of the backlog.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
-- **Length:** about an hour of actual playing time: Pre-AI 10–15 min, AI about 30 min, AI with sub-agents
-  about 15 min. (Shortened after playtesting v1.0: the stage 1 loop got boring.)
-- **Shop:** upgrades, and **classes**: a repeatable upgrade in tiers. Each class taken raises the success
-  rate.
+- **Length (v3.0):** stage 1 (Pre-AI) 5–10 min and stage 2 (AI) 5–10 min, about 15 min together. Stage 3 about
+  45 min if really efficient, about 90 min on average.
+- **One skill tree for the whole game (v3.0), bought with money.** It replaced the shops and works the same
+  way they did. Stage 1: Classes and Work faster branches, and the Custom AI computer node (starts stage 2).
+  Stage 2 adds Speed, Efficiency and Accuracy, and a **Sub-agents** node that needs tier 3 in each of the
+  three. That node starts stage 3 and opens the larger tree.
 - **Three stages:**
   1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Tech debt runs high.
      Ends when you can afford to build a **custom AI computer**.
@@ -37,8 +39,9 @@ starting suggestion to keep, change or delete.
 - **Meters:** tech debt only. **Suspicion was removed** (v2.2).
 - **Time:** every action costs time, and you only get so much time per day. Each action and each answer
   type takes a different amount of time.
-- **No expenses:** no daily, weekly or monthly bills. **AI usage is charged when you use it.** Without enough
-  money, you go back to the manual way (Dev Search).
+- **No expenses:** no daily, weekly or monthly bills, and **no AI usage costs** (v3.0). Instead the AI has
+  **rate limits**: a few asks a day in stage 2 (then it's back to the manual way, Dev Search), and a daily
+  request limit for the team in stage 3.
 - **No losing:** failing is not possible. Playing badly just makes the game take longer (v2.2). Getting
   fired and going broke were removed.
 - **Ending:** the backlog hits zero. *(proposed)* You do nothing at work and keep getting paid.
@@ -47,7 +50,7 @@ starting suggestion to keep, change or delete.
 
 ## The main idea
 
-**Decided:** the main progress is the **backlog: 100,000 bugs → 0**. In stages 1 and 2 you barely dent it by
+**Decided:** the main progress is the **backlog: 9,223,372,036,854,775,807 bugs → 0**. In stages 1 and 2 you barely dent it by
 hand, and tech debt keeps adding to it, which is the joke. Stage 3's sub-agents are the only way through it,
 and they speed up massively as you go.
 
@@ -65,7 +68,7 @@ and they speed up massively as you go.
 | Resource | Goes up from | Used for / effect |
 |---|---|---|
 | Bugs | Arrive in your list | Each fixed bug pays money |
-| Money | Fixed bugs | Buying upgrades and paying for AI usage |
+| Money | Fixed bugs | Skills and hiring sub-agents |
 | Time | Resets each workday | Every action you take |
 | Tech debt | Shipping code nobody read | Slows output, causes bugs and outages |
 
@@ -110,8 +113,8 @@ The fast answers are the risky ones, so time pressure pushes you towards tech de
 ## Money
 
 **Decided (v2.2):** there are **no daily, weekly or monthly expenses**. Money is only spent on what you buy
-(Shop, AI tiers, sub-agents) and on **AI usage, charged at the moment you use it**. If you can't afford an
-ask, you go back to the manual way: Dev Search. Money never goes below $0.
+(skills and sub-agents). **AI usage costs were replaced with rate limits (v3.0)**, so nothing costs money
+to keep running and you can never stall. Money never goes below $0.
 
 ## No losing
 
@@ -140,11 +143,13 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 **Decided:**
 
 - Same bug list as stage 1. On a bug, **Ask the AI** (the error is pasted for you) gives **one answer** with
-  its time, chance and debt. Don't like it? **Ask again**: more time and more usage.
+  its time, chance and debt. Don't like it? **Ask again**: more time, and another of today's asks.
+- **Rate limit:** 6 asks a day, +2 per Efficiency tier. When they run out: "You've reached your limit. Try
+  again in 8 hours." Back to Dev Search until tomorrow.
 - **Dev Search stays** as a cheaper fallback.
 - **No duties in stage 2:** bugs only. Duties wait for stage 3.
 - The AI has a **small chat line** on screen that comments on what happens and gets cockier as it's upgraded.
-- **Stage 1's Shop carries over** (classes and office upgrades), with new AI upgrades added.
+- **Stage 1's skills carry over** (classes and Work faster), and the skill tree grows the AI branches.
 
 Ideas *(proposed)*:
 
@@ -161,7 +166,7 @@ The stage ends when the AI is upgraded enough to use sub-agents.
 | Track | Effect *(proposed)* |
 |---|---|
 | Speed | AI actions take less of your workday time |
-| Efficiency | Each AI request costs less |
+| Efficiency | More AI asks a day |
 | Accuracy | Higher success chance, and less tech debt per answer |
 
 Five tiers per track, each costing much more than the last. Sub-agents unlock once every track
@@ -173,7 +178,7 @@ a crypto miner, a liquid cooler, a second power supply.
 **Decided:**
 
 - Stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of the
-  100,000-bug backlog in about 15 minutes.
+  backlog (9.2 quintillion bugs) in about 45 minutes if efficient, about 90 on average.
 - **Hiring is a shop-like menu.** You buy a **number** of sub-agents of **various types**.
 - **Most types fix bugs.** The others are **code cleanup** sub-agents, which lower tech debt (this replaces
   code review as a duty).
@@ -194,39 +199,47 @@ Ideas *(proposed)*:
 
 - **Code cleanup types:** Linter bot (small debt cut each day), Refactor agent (big cut, slow), "Rewrite it in
   Rust" agent (huge cut, joke cost).
-- **Buying more** of a type costs more each time (like Cookie Clicker buildings).
-- **AI usage is charged when the sub-agents are activated** (when you run a day). Not enough money for a full
-  team? Run fewer, or fix bugs by hand.
-- **The speed-up:** fixes a day grow fast as you buy more and better agents, roughly doubling a day: from
-  about 50 bugs on the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
+- **Buying more** of a type costs more each time (like Cookie Clicker buildings). Only agents you hire
+  yourself raise the price; the ones hiring agents add don't. Hire one, 10, 100 or as many as you can
+  afford (Max) at once (v3.1).
+- **Rate limit:** each sub-agent uses some AI requests a day, and the team shares a daily limit. Past the
+  limit, every agent gets the same cut and the rest sit idle. It costs nothing, so the team never stalls.
+  The Efficiency branch raises the limit.
+- **The speed-up:** from about 50 bugs a day at the start to quintillions a day at the end, mostly from
+  the skill tree and the agents that hiring agents add.
 - **The balance:** bug fixers add tech debt, and tech debt adds bugs, so a run with no cleanup agents clears
   the backlog slower. It never stops it, since you can't lose.
 
-**Stage 3: skill tree**
+**The skill tree (all stages)**
 
-**Decided:** stage 3 has a skill tree, and its skills are bought with **money**.
+**Decided (v3.0):** one skill tree replaces the shops in every stage. Skills cost money and do what the shop
+items did. Stage 2's **Sub-agents** node needs tier 3 in all three AI branches; buying it starts stage 3 and
+opens the larger tree.
 
-Ideas *(proposed)*:
+Built as:
 
-- It replaces the Shop for stage 3: the Hire menu is where you buy sub-agents, the skill tree is where you
-  make them better. Stage 1 and 2 upgrades stay owned.
-- **Four branches**, starting from one root skill ("Sub-agents: enabled", free):
+- **Stage 1: by hand:** Classes (5, in order) and Work faster (Learn Ctrl+C → Dual monitors → Ad blocker →
+  Headphones), and the **Custom AI computer** goal node.
+- **Stage 2: your AI:** Speed, Efficiency and Accuracy (5 tiers each, in order) and the **Sub-agents** goal node.
+- **Stage 3: sub-agents:** four branches of **24 skills** each, bought in order, plus **endless skills**
+  (no last level). Each skill costs 2.3× the one before it.
 
-  | Branch | Skills (in order) | Effect |
+  | Branch | Each skill | At the end of the branch |
   |---|---|---|
-  | **Throughput** | Parallel tasks → Bigger context → Batch fixes → Swarm mode | Bug fixers fix more a day |
-  | **Quality** | Write tests (for real) → Code reviews by agents → Self-healing code | Bug fixers add less tech debt |
-  | **Scale** | Bulk hiring discount → Agents hire agents → Agent franchise | Sub-agents cost less; the "Agent that hires agents" grows faster |
-  | **Efficiency** | Off-peak hours → Smaller models for easy bugs → Run it all on solar | AI usage costs less when you run a day |
+  | **Throughput** | Bug fixers fix 33% more | ×939; then the endless **Overclock** (fix ×2 a level, price ×9 a level) |
+  | **Quality** | 25% less tech debt added, cleanup 50% stronger | Skill 24: **no tech debt at all** |
+  | **Scale** | Hiring agents hire 33% more (skill 8: they hire Seniors; skill 15: 10x agents) | Then the endless **Exponential org chart** (hire ×2 a level, price ×9) |
+  | **Efficiency** | Daily request limit ×3 | Limit ×282 billion: **trillions** of requests a day |
 
-- **Unlocking:** a skill needs the one before it in its branch. The last skill in each branch needs one
-  skill from another branch, so you can't max one branch and ignore the rest.
-- **Costs** grow fast down each branch (like the AI tiers), so the order you pick changes how fast the
-  backlog drops.
-- **Screen:** a simple list of branches, each showing its skills as boxes joined by lines: owned (filled),
-  buyable (outlined, with its price), locked (greyed out). Minimal graphics, like the rest of the game.
-- **Jokes:** each skill has a line, e.g. Self-healing code: "The code now fixes itself. Nobody knows how. Nobody
-  asks."
+  Endless **Negotiate harder** (Scale, open from the start): each level halves hiring costs and costs 4×
+  the last.
+- **Unlocking:** each skill needs the one before it. Endless skills need their branch's last skill (except
+  Negotiate harder).
+- **Seeing ahead:** in stage 1 and 2 branches only owned skills and the next one show; the rest are "???"
+  (as the shops did). Stage 3's branches show a summary of what's owned, the next skill, and how many are
+  left.
+- **Screen:** the current stage's part at the top, earlier stages below. Skills are boxes on a line: filled
+  dot = owned, outlined = buyable, greyed = locked or hidden.
 
 ## Duties
 
@@ -239,11 +252,12 @@ stage 3.
 
 | Stage | Name | How the clock moves | How it plays | Time *(proposed)* |
 |---|---|---|---|---|
-| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 10–15 min |
-| 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
-| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Clears the rest of the backlog | 15 min |
+| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 5–10 min |
+| 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 5–10 min |
+| 3 | AI with sub-agents | Runs on its own | Hire sub-agents, buy skills, run the days. Clears the rest of the backlog | ~45 min efficient, ~90 on average |
 
-About an hour in total to clear all 100,000 bugs. These are starting targets, to be adjusted after testing.
+About an hour if efficient, about 1 h 45 min on average, to clear all 9,223,372,036,854,775,807 bugs. Targets,
+to be adjusted after testing.
 
 ### Stage 1: Dev Search
 
@@ -354,7 +368,7 @@ Portrait phone first:
 1. Top: money, the backlog bar
 2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
 3. Meter: tech debt
-4. Bottom: Read the code / Shop / End day (stage 3: Hire and Run day)
+4. Bottom: Read the code / Skill tree / End day (stage 3: Hire / Skill tree / Run)
 
 ## Coding standards
 
@@ -386,7 +400,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 - **Time away:** the sister apps pause in the background. This game saves a timestamp and works out
   offline earnings on return.
-- **Scrolling:** the page still shouldn't scroll, but the shop list will need to scroll inside its panel.
+- **Scrolling:** the page still shouldn't scroll; the work area and pop-ups scroll inside.
 - **Manifest `id`:** `/AIDevTakeOver/` if hosted on GitHub Pages. Never change it once people have installed the app.
 - **Versions:** "major = new game added" doesn't fit a single game. Suggest major = new stage (1.0 = Pre-AI, 2.0 = AI, 3.0 = sub-agents).
 - **Shared storage:** if hosted on `zekeinc.github.io`, it shares storage with the sister apps. Prefix

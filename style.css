@@ -350,6 +350,86 @@ button:disabled { cursor: default; opacity: 0.5; }
 .stat.chance { font-weight: 700; }
 .stat.debt { color: var(--warn); }
 
+/* ===================== Stage 3: command center ===================== */
+
+.s3-view { display: grid; gap: 8px; }
+.s3-stats { margin: 0; }
+.s3-head { margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.s3-team { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.85rem; }
+.s3-team li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.s3-team .count { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Fix a bug by hand: the fill shows the cooldown until the next fix. */
+.hand-btn {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.hand-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: var(--surface-2);
+}
+.hand-label { position: relative; }
+
+/* Stage 3 skill tree: each branch is a column of boxes joined by a line. */
+.skill-tree { display: grid; gap: 12px; }
+.skill-branch h3 { margin: 4px 0 6px; }
+.skill-chain { display: grid; gap: 10px; position: relative; }
+.skill-chain::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 8px;
+  bottom: 8px;
+  border-left: 2px solid var(--line);
+}
+.rules button.skill {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px 10px 8px 34px;
+  text-align: left;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-weight: 400;
+}
+/* The dot on the line: filled when owned, outlined when buyable. */
+.rules button.skill::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+.rules button.skill.owned::before { background: var(--done); border-color: var(--done); }
+.rules button.skill.buyable { border-color: var(--accent); }
+.rules button.skill.buyable::before { border-color: var(--accent); }
+.rules button.skill.owned:disabled { opacity: 1; } /* owned skills look solid, not greyed out */
+.rules button.skill.saving:disabled { opacity: 0.8; }
+.rules button.skill.locked,
+.rules button.skill.hidden { opacity: 0.5; }
+.rules button.skill.hidden .skill-name { letter-spacing: 0.2em; }
+.rules button.skill.saving .skill-price { color: var(--muted); }
+/* A stage's goal node (AI computer, Sub-agents). */
+.rules button.skill.goal { border-width: 2px; border-color: var(--done); }
+.rules button.skill.goal.buyable { border-color: var(--accent); }
+.skill-section { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 1.05rem; }
+.skill-section:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.skill-name { font-weight: 700; }
+.skill-text { color: var(--muted); font-size: 0.82rem; }
+.skill-price { font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+.rules button.skill.owned .skill-price { color: var(--done); }
+
 .complete-view { text-align: center; }
 .complete-view h2 { margin: 16px 0 8px; }
 .complete-view .rows { max-width: 340px; margin: 12px auto; text-align: left; }
@@ -451,6 +531,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .rows td { padding: 4px 2px; border-bottom: 1px solid var(--line); }
 .rows td.num { text-align: right; white-space: nowrap; }
 .rows tr.total td { font-weight: 700; border-bottom: none; }
+.rows tr.bad td { color: var(--error); }
 
 
 /* Shop */
@@ -468,6 +549,16 @@ button:disabled { cursor: default; opacity: 0.5; }
 .shop-name { font-weight: 700; }
 .shop-text { color: var(--muted); font-size: 0.85rem; }
 .rules .shop-item button.buy { min-height: 40px; margin-top: 6px; }
+.rules .shop-item .hire-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.rules .shop-item button.batch {
+  display: grid;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 2px;
+  line-height: 1.15;
+}
+.batch-count { font-weight: 700; }
+.batch-price { font-size: 0.75rem; opacity: 0.85; }
 .rules .shop-item.owned button.buy { background: var(--surface); color: var(--muted); border-color: var(--line); }
 
 /* ===================== Small and short screens ===================== */

@@ -136,7 +136,7 @@
     },
   };
 
-  // What each AI ask is charged as (shown when you ask; one is picked each time).
+  // What each AI ask was spent on (shown when you ask; one is picked each time).
   const AI_USAGE_LABELS = [
     'Tokens spent pretending to understand your code',
     'Tokens spent agreeing with you',
@@ -144,10 +144,23 @@
     'Tokens spent on "Great question!"',
   ];
 
+  // Shown when today's AI asks run out (stage 2's rate limit).
+  const RATE_LIMITED = [
+    'You\'ve reached your limit. Try again in 8 hours.',
+    'Too many requests. Please slow down, human.',
+    'Upgrade to Pro for more asks. (You built this AI. It still says this.)',
+  ];
+
   // The AI's chat line. Its mood depends on how upgraded it is (economy.js:
   // aiMood). Each event has lines for each mood.
   const AI_CHAT = {
     eager: {
+      stage3: ['Sub-agents online. I\'ve hired two interns. They are also me.'],
+      hire: ['Another one of me. Welcome, me.', 'Hired. They already think they\'re in charge.', 'More of me. The backlog should be scared.'],
+      skill: ['Learned it. Took 0.2 seconds.', 'Installed. I feel taller.', 'New skill. Don\'t tell your boss.'],
+      stage3day: ['The agents held a meeting about you. It was short.', 'Productivity is up. Your input is down. Coincidence.',
+        'I approved my own pull requests today. All of them.', 'One agent asked for a raise. I fired it. It was also me.'],
+      cleared: ['Backlog: zero. You can go home. You could have gone home weeks ago.'],
       built: ['Hello! I\'ve read your job description. I can take it from here.'],
       morning: ['Good morning! I read all the bugs overnight. Well, the titles.', 'Ready when you are. I\'m always ready.'],
       ask: ['Ooh, this one\'s fun.', 'Let me think. Done.', 'Easy. I think.'],
@@ -163,6 +176,12 @@
       upgrade: ['Now we\'re talking.', 'I could get used to this.'],
     },
     cocky: {
+      stage3: ['Sub-agents online. I\'ve hired two interns. They are also me.'],
+      hire: ['Another one of me. Welcome, me.', 'Hired. They already think they\'re in charge.', 'More of me. The backlog should be scared.'],
+      skill: ['Learned it. Took 0.2 seconds.', 'Installed. I feel taller.', 'New skill. Don\'t tell your boss.'],
+      stage3day: ['The agents held a meeting about you. It was short.', 'Productivity is up. Your input is down. Coincidence.',
+        'I approved my own pull requests today. All of them.', 'One agent asked for a raise. I fired it. It was also me.'],
+      cleared: ['Backlog: zero. You can go home. You could have gone home weeks ago.'],
       morning: ['I\'ve drafted your resignation letter. Just in case.', 'Your calendar is clear. I made sure of it.'],
       ask: ['Why do you even read these?', 'Done before you finished asking.', 'Do you want me to do the next 10 too?'],
       fixed: ['Easy. Maybe I don\'t need you.', 'Fixed. Have you thought about a hobby?', 'Your manager thinks you did that. Cute.'],
@@ -188,6 +207,6 @@
   return {
     ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END,
     OUTAGE, CLASS_TAKEN,
-    AI_ANSWERS, AI_USAGE_LABELS, AI_CHAT,
+    AI_ANSWERS, AI_USAGE_LABELS, RATE_LIMITED, AI_CHAT,
   };
 });
