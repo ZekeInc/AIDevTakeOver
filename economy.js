@@ -801,7 +801,14 @@
 
   // Bugs the team actually fixes a day right now, after tech debt's penalty
   // and the request limit.
-  const fixesPerDay = (state) => teamPerDay(state).fixes * workingShare(state) * (1 - state.debt * DEBT_FIX_PENALTY);
+  // The most the team could fix a day right now: with no tech debt (the
+  // request limit still applies).
+  const maxFixesPerDay = (state) => teamPerDay(state).fixes * workingShare(state);
+  // Tech debt's effects: the share of that max actually fixed, and how many
+  // new bugs each fix creates.
+  const debtFixFactor = (state) => 1 - state.debt * DEBT_FIX_PENALTY;
+  const debtRegrowthPerFix = (state) => (state.debt / METER_MAX) * DEBT_REGROWTH;
+  const fixesPerDay = (state) => maxFixesPerDay(state) * debtFixFactor(state);
 
   function setRunning(state, running) {
     if (!isStage3(state) || blocked(state)) return { ok: false };
@@ -824,7 +831,7 @@
     state.s3.fixedByAgents += fixed;
     state.stats.fixed += fixed;
     // Tech debt makes new bugs as the team works.
-    state.s3.carryRegrow += fixed * (state.debt / METER_MAX) * DEBT_REGROWTH;
+    state.s3.carryRegrow += fixed * debtRegrowthPerFix(state);
     const created = Math.floor(state.s3.carryRegrow);
     state.s3.carryRegrow -= created;
     state.backlogChange += created;
@@ -974,6 +981,7 @@
     DAY_SECONDS, STAGE3_PAY, BUG_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
     isStage3, startStage3, handFixPay, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
     endlessById, endlessLevel, endlessCost, endlessBlocker, buyEndless,
-    agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
+    agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, maxFixesPerDay, debtFixFactor, debtRegrowthPerFix,
+    DEBT_FIX_PENALTY, DEBT_REGROWTH, setRunning, tick, fixByHand, doNothing,
   };
 });

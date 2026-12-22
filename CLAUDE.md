@@ -8,7 +8,7 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
 **AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
@@ -145,7 +145,10 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   every agent the same cut. Nothing costs money to keep running, so the team can't stall.
 - **Fixing:** each bug a sub-agent fixes pays `STAGE3_PAY` ($5). Tech debt slows fixing
   (`DEBT_FIX_PENALTY`: −40% at 100%) and makes new bugs (`DEBT_REGROWTH`: each fix creates
-  debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
+  debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it. The command center shows
+  **Bugs fixed a day** as "fixed / max" (`fixesPerDay` / `maxFixesPerDay`, max = no tech debt); tapping the
+  row (`tr.tappable`, `explainDebt`) shows the formula with the current numbers. Stats rows are updated in
+  place (`drawStatsRows`) so a tapped row isn't replaced by the 250 ms redraw.
 - **Fix a bug by hand:** one bug, `HAND_FIX_SECONDS` (1.5 s) between taps. It pays like a stage 1 bug:
   Easy $80, Medium $140 or Hard $220, by the same weekly chances (`rollDifficulty`). The next one is
   rolled ahead (`s3.handBug`) so the button can say "Fix a Hard bug by hand · +$220". It always works, so
