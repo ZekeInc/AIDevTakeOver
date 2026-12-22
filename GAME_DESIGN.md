@@ -178,6 +178,7 @@ a crypto miner, a liquid cooler, a second power supply.
 - **Most types fix bugs.** The others are **code cleanup** sub-agents, which lower tech debt (this replaces
   code review as a duty).
 - Set them up, then the day (or days) runs on its own.
+- **Stage 3 has a skill tree, bought with money.**
 
 Ideas *(proposed)*:
 
@@ -200,6 +201,32 @@ Ideas *(proposed)*:
   about 50 bugs on the first day to thousands, then tens of thousands. About 15 days clears ~99,800 bugs.
 - **The balance:** bug fixers add tech debt, and tech debt adds bugs, so a run with no cleanup agents clears
   the backlog slower. It never stops it, since you can't lose.
+
+**Stage 3: skill tree**
+
+**Decided:** stage 3 has a skill tree, and its skills are bought with **money**.
+
+Ideas *(proposed)*:
+
+- It replaces the Shop for stage 3: the Hire menu is where you buy sub-agents, the skill tree is where you
+  make them better. Stage 1 and 2 upgrades stay owned.
+- **Four branches**, starting from one root skill ("Sub-agents: enabled", free):
+
+  | Branch | Skills (in order) | Effect |
+  |---|---|---|
+  | **Throughput** | Parallel tasks → Bigger context → Batch fixes → Swarm mode | Bug fixers fix more a day |
+  | **Quality** | Write tests (for real) → Code reviews by agents → Self-healing code | Bug fixers add less tech debt |
+  | **Scale** | Bulk hiring discount → Agents hire agents → Agent franchise | Sub-agents cost less; the "Agent that hires agents" grows faster |
+  | **Efficiency** | Off-peak hours → Smaller models for easy bugs → Run it all on solar | AI usage costs less when you run a day |
+
+- **Unlocking:** a skill needs the one before it in its branch. The last skill in each branch needs one
+  skill from another branch, so you can't max one branch and ignore the rest.
+- **Costs** grow fast down each branch (like the AI tiers), so the order you pick changes how fast the
+  backlog drops.
+- **Screen:** a simple list of branches, each showing its skills as boxes joined by lines: owned (filled),
+  buyable (outlined, with its price), locked (greyed out). Minimal graphics, like the rest of the game.
+- **Jokes:** each skill has a line, e.g. Self-healing code: "The code now fixes itself. Nobody knows how. Nobody
+  asks."
 
 ## Duties
 
@@ -380,7 +407,8 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 1. **v1.0, is it fun?** Stage 1: bug list, Dev Search, money, tech debt, workday clock, saving
 2. **v2.0** Stage 2: building the AI, its chat box, AI answers, upgrade tiers
-3. **v3.0** Stage 3: the Hire menu, sub-agent types, Run day, the massive speed-up, clearing the backlog, the ending
+3. **v3.0** Stage 3: the Hire menu, sub-agent types, the skill tree, Run day, the massive speed-up, clearing the backlog,
+   the ending
 4. Random events (added to each stage as it is built)
 5. Offline progress in stage 3 and the "While you were out" pop-up
 6. Balancing each stage to its time. Jokes are added all the way through
