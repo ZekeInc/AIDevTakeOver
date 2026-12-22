@@ -1,6 +1,6 @@
 // Game rules for stage 1 (Pre-AI: bugs, Dev Search, the workday clock, money,
 // tech debt) and
-// stage 2 (AI: asking your own AI, paid per ask, and its upgrade tracks) and
+// stage 2 (AI: asking your own AI, a few asks a day, and its upgrade tracks) and
 // stage 3 (sub-agents: hiring, the skill tree, workdays that run on their own).
 // There are no daily expenses: money is only spent on what you buy or use.
 // You can't lose: playing badly only makes the game take longer.
@@ -71,9 +71,9 @@
 
   // ---------- Stage 2 tuning ----------
   const AI_ASK_MINUTES = 10;              // asking the AI about a bug (before Speed tiers)
-  const AI_ASK_COST = 12;                 // usage cost of one ask, paid when you ask (before Efficiency tiers)
+  const AI_ASKS_PER_DAY = 6;              // rate limit: AI asks a day (before Efficiency tiers)
   const SPEED_CUT_PER_TIER = 0.12;        // each Speed tier: AI minutes × (1 − this)
-  const EFFICIENCY_CUT_PER_TIER = 0.15;   // each Efficiency tier: ask cost × (1 − this)
+  const ASKS_PER_EFFICIENCY_TIER = 2;     // each Efficiency tier: this many more asks a day
   const ACCURACY_SUCCESS_PER_TIER = 4;    // each Accuracy tier: +this % on AI answers...
   const ACCURACY_DEBT_CUT_PER_TIER = 0.12; // ...and their debt × (1 − this)
   const SUB_AGENT_TIER = 3;               // stage 2 goal: every track at this tier
@@ -83,6 +83,7 @@
   // ---------- Stage 3 tuning ----------
   const DAY_SECONDS = 20;                 // a stage 3 workday lasts this many real seconds
   const STAGE3_PAY = 5;                  // pay per bug a sub-agent fixes
+  const REQUEST_LIMIT = 10;              // the team's AI requests a day (rate limit, before skills)
   const HAND_FIX_PAY = 5;                 // pay per bug you fix by hand (slow, but always works)
   const HAND_FIX_SECONDS = 1.5;           // time between hand fixes (the button's cooldown)
   const DO_NOTHING_PAY = 250;             // after the ending, each "Do nothing" tap pays this
@@ -253,6 +254,7 @@
       money: 0,
       debt: 0,              // tech debt, 0–100
       coworkerHelpsToday: 0, // "Ask a coworker" answers used today
+      aiAsksToday: 0,       // AI asks used today (stage 2's rate limit)
       bugs: [],
       nextBugId: 1,
       upgrades: [],
@@ -264,7 +266,7 @@
       aiLine: '',           // the AI's latest chat line
       earnedToday: 0,
       stageComplete: false,
-      stats: { fixed: 0, failed: 0, searches: 0, outages: 0, aiAsks: 0, aiSpent: 0 },
+      stats: { fixed: 0, failed: 0, searches: 0, outages: 0, aiAsks: 0 },
     };
     refillBugs(state, rand);
     return state;
@@ -314,9 +316,11 @@
     }
     // v2.2 removed suspicion, reviews, firing and going broke: drop their leftovers.
     ['suspicion', 'strikes', 'overdraft', 'pendingReview', 'letters'].forEach((key) => { delete state[key]; });
-    // v2.2 also removed daily expenses: AI usage is paid per ask now.
+    // v2.2 removed daily expenses; v3.0 replaced AI usage costs with rate limits.
     delete state.aiUsageToday;
-    if (!state.stats.aiSpent) state.stats.aiSpent = 0;
+    delete state.stats.aiSpent;
+    if (!state.aiAsksToday) state.aiAsksToday = 0;
+    if (state.s3) ['paid', 'dayStarted', 'usageSpent'].forEach((key) => { delete state.s3[key]; });
     state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
   }
@@ -477,7 +481,10 @@
   // Minutes for AI work (asks and AI fixes) after Speed tiers.
   const speedFactor = (state) => 1 - state.aiTiers.speed * SPEED_CUT_PER_TIER;
   const aiAskMinutes = (state) => Math.max(1, Math.round(AI_ASK_MINUTES * speedFactor(state)));
-  const aiAskCost = (state) => Math.max(1, Math.round(AI_ASK_COST * (1 - state.aiTiers.efficiency * EFFICIENCY_CUT_PER_TIER)));
+
+  // Stage 2's rate limit: asks a day, raised by Efficiency tiers.
+  const aiAsksPerDay = (state) => AI_ASKS_PER_DAY + state.aiTiers.efficiency * ASKS_PER_EFFICIENCY_TIER;
+  const aiAsksLeft = (state) => Math.max(0, aiAsksPerDay(state) - state.aiAsksToday);
 
   // One AI answer, picked by weight, improved by Speed and Accuracy tiers.
   function makeAIAnswer(state, rand) {
@@ -496,23 +503,21 @@
     };
   }
 
-  // Can you pay for an ask right now? Without the money, it's Dev Search.
-  const canAffordAsk = (state) => state.money >= aiAskCost(state);
+  // Any asks left today? When they run out, it's Dev Search until tomorrow.
+  const canAsk = (state) => aiAsksLeft(state) > 0;
 
-  // Ask the AI about a bug (again replaces its last answer). Costs time, and
-  // its usage is paid right away.
+  // Ask the AI about a bug (again replaces its last answer). Costs time and
+  // one of today's asks.
   function askAI(state, bugId, rand) {
     rand = rand || Math.random;
     const bug = findBug(state, bugId);
     if (!bug || !isAIStage(state) || blocked(state)) return { ok: false };
-    if (!canAffordAsk(state)) return { ok: false, reason: 'money' };
+    if (!canAsk(state)) return { ok: false, reason: 'limit' };
     if (!spend(state, aiAskMinutes(state))) return { ok: false, reason: 'time' };
-    const cost = aiAskCost(state);
-    state.money -= cost;
-    state.stats.aiSpent += cost;
+    state.aiAsksToday++;
     bug.aiAnswer = makeAIAnswer(state, rand);
     state.stats.aiAsks++;
-    return { ok: true, cost, usageLabel: pick(rand, Jokes.AI_USAGE_LABELS), line: aiSays(state, 'ask', rand) };
+    return { ok: true, asksLeft: aiAsksLeft(state), usageLabel: pick(rand, Jokes.AI_USAGE_LABELS), line: aiSays(state, 'ask', rand) };
   }
 
   // Use the AI's answer on its bug.
@@ -569,14 +574,11 @@
       skills: ['root'],     // skill tree skills owned
       running: false,       // is the workday running?
       dayElapsed: 0,        // seconds of the current workday done
-      dayStarted: false,    // has today's AI usage been charged?
-      paid: 1,              // share of today's team that was paid for (0–1)
       carryFix: 0,          // fractions of a bug, carried between ticks
       carryRegrow: 0,
       fixedByAgents: 0,
       fixedByHand: 0,
       bugsCreated: 0,       // bugs tech debt added in stage 3
-      usageSpent: 0,
       startDay: state.day,
     };
     aiSays(state, 'stage3', rand);
@@ -588,7 +590,7 @@
 
   // The combined effect of every skill owned.
   function skillEffects(state) {
-    const effects = { fixBonus: 0, debtMult: 1, hireMult: 1, usageMult: 1, managerHires: 1, managerHiresSenior: false };
+    const effects = { fixBonus: 0, debtMult: 1, hireMult: 1, limitMult: 1, managerHires: 1, managerHiresSenior: false };
     for (const skillId of state.s3.skills) {
       const effect = skillById(skillId).effect;
       for (const key of Object.keys(effect)) {
@@ -634,44 +636,38 @@
     return { ok: true, type, cost, line: aiSays(state, 'hire', rand) };
   }
 
-  // What the whole team does in one workday (before tech debt's penalty and
-  // before checking it was paid for).
+  // What the whole team does in one workday if all of it works (before tech
+  // debt's penalty and the request limit).
   function teamPerDay(state) {
     const effects = skillEffects(state);
-    const team = { fixes: 0, debt: 0, cleans: 0, usage: 0, hires: 0 };
+    const team = { fixes: 0, debt: 0, cleans: 0, requests: 0, hires: 0 };
     for (const type of Content.AGENT_TYPES) {
       const count = state.s3.agents[type.id];
       if (!count) continue;
       if (type.role === 'fix') { team.fixes += count * type.fixes; team.debt += count * type.debt; }
       if (type.role === 'clean') team.cleans += count * type.cleans;
       if (type.role === 'hire') team.hires += count * effects.managerHires;
-      team.usage += count * type.usage;
+      team.requests += count * type.requests;
     }
     team.fixes *= 1 + effects.fixBonus;
     team.debt *= effects.debtMult;
-    team.usage = Math.round(team.usage * effects.usageMult);
     team.hiresSenior = effects.managerHiresSenior;
     return team;
   }
 
-  // Bugs the team actually fixes a day right now, after tech debt's penalty.
-  const fixesPerDay = (state) => teamPerDay(state).fixes * (1 - state.debt * DEBT_FIX_PENALTY);
+  // The team's daily AI request limit (rate limit), raised by Efficiency skills.
+  const requestLimit = (state) => Math.round(REQUEST_LIMIT * skillEffects(state).limitMult);
 
-  // Start of a workday: charge the day's AI usage. If you can't pay it all,
-  // only the share you paid for works today.
-  function chargeDay(state) {
-    const usage = teamPerDay(state).usage;
-    if (usage <= 0 || state.money >= usage) {
-      state.money -= usage;
-      state.s3.paid = 1;
-      state.s3.usageSpent += usage;
-    } else {
-      state.s3.paid = Math.max(0, state.money) / usage;
-      state.s3.usageSpent += Math.max(0, state.money);
-      state.money = 0;
-    }
-    state.s3.dayStarted = true;
+  // Share of the team that works (0–1): past the request limit, every agent
+  // gets the same cut. It costs nothing, so the team can never stall.
+  function workingShare(state) {
+    const requests = teamPerDay(state).requests;
+    return requests <= 0 ? 1 : Math.min(1, requestLimit(state) / requests);
   }
+
+  // Bugs the team actually fixes a day right now, after tech debt's penalty
+  // and the request limit.
+  const fixesPerDay = (state) => teamPerDay(state).fixes * workingShare(state) * (1 - state.debt * DEBT_FIX_PENALTY);
 
   function setRunning(state, running) {
     if (!isStage3(state) || blocked(state)) return { ok: false };
@@ -682,10 +678,10 @@
   // Runs part of a workday: fixes bugs, pays for them, moves tech debt, and
   // lets tech debt grow the backlog.
   function runPartOfDay(state, seconds) {
-    if (!state.s3.dayStarted) chargeDay(state);
-    const share = (seconds / DAY_SECONDS) * state.s3.paid;
+    const working = workingShare(state);
+    const share = (seconds / DAY_SECONDS) * working;
     const team = teamPerDay(state);
-    state.s3.carryFix += fixesPerDay(state) * share;
+    state.s3.carryFix += fixesPerDay(state) * (seconds / DAY_SECONDS);
     const fixed = Math.min(Math.floor(state.s3.carryFix), state.backlog);
     state.s3.carryFix -= Math.floor(state.s3.carryFix);
     state.backlog -= fixed;
@@ -706,12 +702,11 @@
   // End of a stage 3 workday: managers hire, and the next day begins.
   function finishStage3Day(state, rand) {
     const team = teamPerDay(state);
-    const hires = Math.floor(team.hires * state.s3.paid);
+    const hires = Math.floor(team.hires * workingShare(state));
     if (hires) state.s3.agents[team.hiresSenior ? 'senior' : 'junior'] += hires;
     state.day++;
     state.earnedToday = 0;
     state.s3.dayElapsed = 0;
-    state.s3.dayStarted = false;
     if (rand() < AI_CHAT_CHANCE_PER_DAY) aiSays(state, 'stage3day', rand);
     return hires;
   }
@@ -798,6 +793,7 @@
     state.backlogAtDayStart = state.backlog;
     if (isAIStage(state)) aiSays(state, 'morning', rand);
     state.coworkerHelpsToday = 0;
+    state.aiAsksToday = 0;
     summary.newBugs = refillBugs(state, rand);
     return summary;
   }
@@ -828,11 +824,11 @@
     endDay, buyUpgrade, hasUpgrade, upgradeNeeded, nextUpgrade, nextClass, takeClass,
     canBuildAI, buildAI,
     // stage 2
-    isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, canAffordAsk, askAI, useAIAnswer, nextAITier, upgradeAI,
+    isAIStage, aiMood, aiSays, aiAskMinutes, aiAsksPerDay, aiAsksLeft, canAsk, askAI, useAIAnswer, nextAITier, upgradeAI,
     subAgentProgress, subAgentGoal, canEnableSubAgents, enableSubAgents,
     // stage 3
     DAY_SECONDS, STAGE3_PAY, HAND_FIX_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
     isStage3, startStage3, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
-    agentCost, hireAgent, teamPerDay, fixesPerDay, setRunning, tick, fixByHand, doNothing,
+    agentCost, hireAgent, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
   };
 });

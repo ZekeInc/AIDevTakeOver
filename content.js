@@ -120,7 +120,7 @@
       { name: 'Second graphics card', cost: 660 },
       { name: 'Overclock everything', cost: 1060 },
     ] },
-    { id: 'efficiency', name: 'Efficiency', does: 'Each AI request costs less.', tiers: [
+    { id: 'efficiency', name: 'Efficiency', does: 'More AI asks per day.', tiers: [
       { name: 'Undervolt the graphics card', cost: 110 },
       { name: 'Smaller model, same confidence', cost: 220 },
       { name: 'Cache the answers it gave last time', cost: 370 },
@@ -143,24 +143,25 @@
   //   role 'fix':   fixes `fixes` bugs and adds `debt` tech debt
   //   role 'clean': removes `cleans` tech debt
   //   role 'hire':  hires `hires` Junior agents for free at the end of each day
-  //   usage:        AI usage in $, charged at the start of each day the agent runs
+  //   requests:     AI requests it uses a day. The team shares a daily request
+  //                 limit (rate limit); agents past the limit sit idle that day.
   // `joke` shows in the Hire menu.
   const AGENT_TYPES = [
-    { id: 'intern', role: 'fix', name: 'Intern agent', cost: 100, fixes: 3, debt: 0.25, usage: 3,
+    { id: 'intern', role: 'fix', name: 'Intern agent', cost: 100, fixes: 3, debt: 0.25, requests: 1,
       joke: 'Commits straight to main.' },
-    { id: 'junior', role: 'fix', name: 'Junior agent', cost: 1100, fixes: 20, debt: 0.4, usage: 18,
+    { id: 'junior', role: 'fix', name: 'Junior agent', cost: 1100, fixes: 20, debt: 0.4, requests: 2,
       joke: 'Asks the AI for help. The AI is itself.' },
-    { id: 'senior', role: 'fix', name: 'Senior agent', cost: 12000, fixes: 140, debt: 0.3, usage: 110,
+    { id: 'senior', role: 'fix', name: 'Senior agent', cost: 12000, fixes: 140, debt: 0.3, requests: 5,
       joke: 'Refuses to work on Fridays. Is software.' },
-    { id: 'tenx', role: 'fix', name: '10x agent', cost: 60000, fixes: 1200, debt: 3, usage: 800,
+    { id: 'tenx', role: 'fix', name: '10x agent', cost: 60000, fixes: 1200, debt: 3, requests: 20,
       joke: 'Fast, confident, and wrong 10% of the time. At scale.' },
-    { id: 'manager', role: 'hire', name: 'Agent that hires agents', cost: 20000, hires: 1, usage: 200,
+    { id: 'manager', role: 'hire', name: 'Agent that hires agents', cost: 20000, hires: 1, requests: 5,
       joke: 'Middle management, automated. Hires a Junior agent every day.' },
-    { id: 'linter', role: 'clean', name: 'Linter bot', cost: 800, cleans: 1, usage: 5,
+    { id: 'linter', role: 'clean', name: 'Linter bot', cost: 800, cleans: 1, requests: 1,
       joke: 'Complains about semicolons. Somehow it helps.' },
-    { id: 'refactor', role: 'clean', name: 'Refactor agent', cost: 10000, cleans: 5, usage: 40,
+    { id: 'refactor', role: 'clean', name: 'Refactor agent', cost: 10000, cleans: 5, requests: 2,
       joke: 'Renames everything. Debt goes down anyway.' },
-    { id: 'rust', role: 'clean', name: '"Rewrite it in Rust" agent', cost: 80000, cleans: 25, usage: 300,
+    { id: 'rust', role: 'clean', name: '"Rewrite it in Rust" agent', cost: 80000, cleans: 25, requests: 5,
       joke: 'Will not stop mentioning it.' },
   ];
 
@@ -169,7 +170,8 @@
   // branch) must be owned too, so one branch can't be maxed alone.
   // `effect` keys (economy.js: skillEffects):
   //   fixBonus:    added to the bug fixers' multiplier (1 + total)
-  //   debtMult / hireMult / usageMult: multiplied together
+  //   debtMult / hireMult: multiplied together
+  //   limitMult:   the daily request limit is multiplied by this (several multiply together)
   //   managerHires: how many agents each "Agent that hires agents" hires a day
   //   managerHiresSenior: they hire Senior agents instead of Juniors
   const SKILLS = [
@@ -202,13 +204,13 @@
       needsOneOf: ['context', 'reviews', 'small-models'], effect: { hireMult: 0.5, managerHiresSenior: true },
       text: 'Hiring costs half, and managers hire Senior agents.', joke: 'You now own a staffing agency. Of yourself.' },
 
-    { id: 'off-peak', branch: 'efficiency', name: 'Off-peak hours', cost: 600, needs: ['root'], effect: { usageMult: 0.75 },
-      text: 'AI usage costs 25% less.', joke: 'They work at 3 AM now. They don\'t mind.' },
+    { id: 'off-peak', branch: 'efficiency', name: 'Off-peak hours', cost: 600, needs: ['root'], effect: { limitMult: 3 },
+      text: 'Daily request limit ×3.', joke: 'They work at 3 AM now. They don\'t mind.' },
     { id: 'small-models', branch: 'efficiency', name: 'Smaller models for easy bugs', cost: 6000, needs: ['off-peak'],
-      effect: { usageMult: 0.5 }, text: 'AI usage costs 50% less.', joke: 'Typos get the cheap model.' },
+      effect: { limitMult: 4 }, text: 'Daily request limit ×4.', joke: 'Typos get the cheap model.' },
     { id: 'solar', branch: 'efficiency', name: 'Run it all on solar', cost: 100000, needs: ['small-models'],
-      needsOneOf: ['context', 'reviews', 'hire-agents'], effect: { usageMult: 0.1 },
-      text: 'AI usage costs 90% less.', joke: 'The balcony is all solar panels. The neighbours are concerned.' },
+      needsOneOf: ['context', 'reviews', 'hire-agents'], effect: { limitMult: 10 },
+      text: 'Daily request limit ×10.', joke: 'Your own data center. On the balcony. The neighbours are concerned.' },
   ];
 
   // Branch order and names for the skill tree screen.

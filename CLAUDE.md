@@ -88,7 +88,8 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   to the backlog, and debt drops to 70.
 - **No losing (v2.2):** suspicion, reviews, getting fired and going broke were removed. Old saves'
   leftover fields are deleted in `migrate`.
-- **No expenses (v2.2):** no daily bills. Money is only spent on skills, sub-agents and AI usage.
+- **No expenses (v2.2):** no daily bills. Money is only spent on skills and sub-agents. AI usage costs
+  were replaced with rate limits (v3.0).
   Money never goes below $0 (an old save might start below it).
 - **Skill tree, stage 1 part** (`content.js`; drawn by `stage1Section` in `game-app.js`):
   - **Classes** (`CLASSES`): 5, taken in order ($20–$150). Each one: +5% chance on every answer
@@ -103,16 +104,18 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
 Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything from stage 1 still works
 (bugs, Dev Search, Read the code, the skill tree).
 
-- **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12), **paid when you ask**
-  (`stats.aiSpent` totals it). Without the money (`canAffordAsk`), the button is disabled and the bug
-  says to use Dev Search; the list's quick button falls back to Search. One answer,
+- **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and one of today's asks. **Rate limit:**
+  `AI_ASKS_PER_DAY` (6) a day, +`ASKS_PER_EFFICIENCY_TIER` (2) per Efficiency tier (`state.aiAsksToday`,
+  `aiAsksLeft`). Out of asks (`canAsk`), the button is disabled and the bug says to use Dev Search until
+  tomorrow; the list's quick button falls back to Search. One answer,
   picked by weight from `AI_ANSWER_TYPES` (right, rewrite, can't-see, confident, made-up). Asking again
   replaces it. Tap the answer to use it (`useAIAnswer`); it works like a Dev Search answer (same
   `applyAnswer`). With Dual monitors, the list's quick button says **Ask AI**.
-- **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (ask
-  cost −15% per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order
+- **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (+2 asks
+  a day per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order
   ($110–$1,100), shown in the skill tree's stage 2 part like the stage 1 branches.
-- Each ask's message names its charge with a joke label from `AI_USAGE_LABELS`.
+- Each ask's message names what it was spent on (`AI_USAGE_LABELS`); the last ask of the day gets a
+  `RATE_LIMITED` joke.
 - **The AI's chat line** (`aiSays`, `state.aiLine`): lines from `Jokes.AI_CHAT` by mood and event
   (built, morning, ask, fixed, failed, upgrade). Mood (`aiMood`) by total tiers: eager, confident from 3,
   cocky from 7.
@@ -128,8 +131,9 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   code cleanup (Linter bot, Refactor agent, "Rewrite it in Rust" agent) and the Agent that hires agents
   (hires Juniors each day). Each extra one of a type costs `HIRE_COST_GROWTH` (×1.15) more. You start
   with `STARTER_INTERNS` (2).
-- **AI usage is charged at the start of each workday** (`chargeDay`). If you can't pay it all, only the
-  share you paid (`s3.paid`) works that day.
+- **Rate limit:** each agent type uses `requests` a day; the team shares `REQUEST_LIMIT` (10) a day,
+  multiplied by the Efficiency skills (`limitMult`: ×3, ×4, ×10). Past the limit, `workingShare` gives
+  every agent the same cut. Nothing costs money to keep running, so the team can't stall.
 - **Fixing:** each bug a sub-agent fixes pays `STAGE3_PAY` ($5). Tech debt slows fixing
   (`DEBT_FIX_PENALTY`: −40% at 100%) and makes new bugs (`DEBT_REGROWTH`: each fix creates
   debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
@@ -148,8 +152,8 @@ The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4
 
 - **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
 - **Stage 2** (target 5–10 min): ~95–105 actions.
-- **Stage 3** (target ~45 min efficient, longer on average): an efficient player ~46 min, an average one
-  ~65 min (in a Node simulation: efficient buys the best value as soon as it
+- **Stage 3** (target ~45 min efficient, longer on average): an efficient player ~40 min, an average one
+  ~67 min (in a Node simulation: efficient buys the best value as soon as it
   can and keeps cleanup in step with debt; average checks every ~15 s and cleans up late).
 - Because stage 3 grows exponentially, the backlog size barely changes its length (1,000,000 bugs adds
   only ~5–8 min); pay per bug (`STAGE3_PAY`) is the main dial.

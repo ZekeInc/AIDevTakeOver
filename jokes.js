@@ -136,12 +136,19 @@
     },
   };
 
-  // What each AI ask is charged as (shown when you ask; one is picked each time).
+  // What each AI ask was spent on (shown when you ask; one is picked each time).
   const AI_USAGE_LABELS = [
     'Tokens spent pretending to understand your code',
     'Tokens spent agreeing with you',
     'Tokens spent writing comments you deleted',
     'Tokens spent on "Great question!"',
+  ];
+
+  // Shown when today's AI asks run out (stage 2's rate limit).
+  const RATE_LIMITED = [
+    'You\'ve reached your limit. Try again in 8 hours.',
+    'Too many requests. Please slow down, human.',
+    'Upgrade to Pro for more asks. (You built this AI. It still says this.)',
   ];
 
   // The AI's chat line. Its mood depends on how upgraded it is (economy.js:
@@ -200,6 +207,6 @@
   return {
     ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END,
     OUTAGE, CLASS_TAKEN,
-    AI_ANSWERS, AI_USAGE_LABELS, AI_CHAT,
+    AI_ANSWERS, AI_USAGE_LABELS, RATE_LIMITED, AI_CHAT,
   };
 });

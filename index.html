@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <main>
@@ -143,11 +143,12 @@
         won't manage it by hand. That's what the AI is for.</p>
       <p><b>Stage 1 goal:</b> save up and build a custom AI computer (in the Skill tree).</p>
       <p><b>Stage 2, your AI:</b> on a bug, tap <b>Ask the AI</b> for one answer, or ask again for
-        another. Each ask costs time and is paid when you ask. Without the money, use Dev Search. Upgrade
+        another. Each ask costs time, and you only get a few a day (a rate limit). When they run out, use Dev
+        Search until tomorrow. Upgrade
         its Speed, Efficiency and Accuracy in the Skill tree. Get all three to tier 3 to unlock the
         Sub-agents skill.</p>
-      <p><b>Stage 3, sub-agents:</b> tap <b>Run</b> and the workdays run on their own. Each morning the team's
-        AI usage is charged; if you can't pay it all, only part of the team works. <b>Hire</b> more sub-agents
+      <p><b>Stage 3, sub-agents:</b> tap <b>Run</b> and the workdays run on their own. The team shares a daily
+        AI request limit; past it, agents sit idle until you raise it (Efficiency skills). <b>Hire</b> more sub-agents
         (bug fixers, code cleanup, and agents that hire agents) and buy skills in the bigger <b>Skill tree</b>. Short
         on money? <b>Fix a bug by hand</b>. Clear the backlog to win.</p>
       <div class="modal-buttons">
@@ -190,12 +191,12 @@
     </div>
   </div>
 
-  <script src="theme.js?v=8"></script>
-  <script src="ui.js?v=8"></script>
-  <script src="content.js?v=8"></script>
-  <script src="jokes.js?v=8"></script>
-  <script src="economy.js?v=8"></script>
-  <script src="game-app.js?v=8"></script>
+  <script src="theme.js?v=9"></script>
+  <script src="ui.js?v=9"></script>
+  <script src="content.js?v=9"></script>
+  <script src="jokes.js?v=9"></script>
+  <script src="economy.js?v=9"></script>
+  <script src="game-app.js?v=9"></script>
   <script>
     // Offline support once installed (needs https or localhost).
     if ('serviceWorker' in navigator) {

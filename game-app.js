@@ -142,8 +142,8 @@
       else if (bug.copied) top.appendChild(make('span', 'tag progress', 'Copied'));
       // Dual monitors: Search (stage 2: Ask AI) straight from the list, left of the pay.
       if (Economy.hasQuickSearch(state) && !bug.answers && !bug.aiAnswer) {
-        // Stage 2 asks the AI, unless you can't pay for it: then it's Dev Search.
-        const aiStage = Economy.isAIStage(state) && Economy.canAffordAsk(state);
+        // Stage 2 asks the AI, unless today's asks are used up: then it's Dev Search.
+        const aiStage = Economy.isAIStage(state) && Economy.canAsk(state);
         const quick = make('button', 'quick-search', aiStage ? 'Ask AI' : 'Search');
         quick.setAttribute('aria-label', aiStage ? 'Ask the AI about this bug' : 'Search for this bug');
         top.appendChild(quick);
@@ -215,15 +215,15 @@
     byId('or-search').hidden = !aiStage;
     if (!aiStage) return;
     const ask = byId('ask-ai');
-    const affordable = Economy.canAffordAsk(state);
-    ask.disabled = !affordable;
+    const asksLeft = Economy.aiAsksLeft(state);
+    ask.disabled = !asksLeft;
     ask.textContent = (bug.aiAnswer ? 'Ask again' : 'Ask the AI') + ' · '
-      + formatDuration(Economy.aiAskMinutes(state)) + ' · ' + formatMoney(Economy.aiAskCost(state));
-    // Without the money for an ask, it's back to the manual way.
-    byId('or-search').textContent = affordable
+      + formatDuration(Economy.aiAskMinutes(state)) + ' · ' + asksLeft + ' left today';
+    // Out of asks (rate limit): back to the manual way until tomorrow.
+    byId('or-search').textContent = asksLeft
       ? 'Or search Dev Search yourself:'
-      : 'Not enough money to ask the AI. Back to the manual way:';
-    byId('or-search').classList.toggle('bad', !affordable);
+      : 'Rate limited until tomorrow. Back to the manual way:';
+    byId('or-search').classList.toggle('bad', !asksLeft);
     const box = byId('ai-answer');
     box.textContent = '';
     if (bug.aiAnswer) box.appendChild(drawAnswer(bug, bug.aiAnswer, 'ai'));
@@ -289,6 +289,9 @@
   }
 
   // Draws, saves, and sets the message (if given).
+  // A random line from a list of jokes.
+  const pickLine = (lines) => lines[Math.floor(Math.random() * lines.length)];
+
   function update(text, cls) {
     draw();
     save();
@@ -362,7 +365,6 @@
       ['Bugs fixed', String(state.stats.fixed)],
       ['Backlog left', state.backlog.toLocaleString('en-US')],
       ['Questions asked to your AI', String(state.stats.aiAsks)],
-      ['Spent on AI usage', formatMoney(state.stats.aiSpent || 0)],
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
       ['Production outages', String(state.stats.outages)],
@@ -410,7 +412,7 @@
     if (event.target.closest('.quick-search')) {
       // One tap: (stage 1) copy if needed and search, or (stage 2) ask the AI,
       // then open the bug at its answers.
-      const useAI = Economy.isAIStage(state) && Economy.canAffordAsk(state);
+      const useAI = Economy.isAIStage(state) && Economy.canAsk(state);
       const result = useAI ? Economy.askAI(state, bugId) : Economy.quickSearch(state, bugId);
       if (result.reason === 'time') return outOfTime();
       if (!result.ok) return;
@@ -482,7 +484,10 @@
     const result = Economy.askAI(state, openBugId);
     if (result.reason === 'time') return outOfTime();
     if (!result.ok) return;
-    update('Charged ' + formatMoney(result.cost) + ': ' + result.usageLabel + '.');
+    // The last ask of the day gets a rate-limit joke instead.
+    update(result.asksLeft
+      ? result.usageLabel + '. ' + result.asksLeft + ' asks left today.'
+      : 'That was your last ask today. ' + pickLine(Jokes.RATE_LIMITED), result.asksLeft ? '' : 'bad');
     const card = byId('ai-answer').querySelector('.answer:not([disabled])');
     if (card) card.focus();
   });
@@ -497,7 +502,7 @@
   byId('end-day').addEventListener('click', () => {
     if (Economy.isStage3(state)) {
       Economy.setRunning(state, !state.s3.running);
-      update(state.s3.running ? 'Running. Each morning, the team\'s AI usage is charged.' : 'Paused.');
+      update(state.s3.running ? 'Running. Past the daily request limit, agents sit idle.' : 'Paused.');
       return;
     }
     const left = Economy.minutesLeft(state);
@@ -710,7 +715,7 @@
       lines: ['Graphics card, power supply, a lot of zip ties. You press the power button.',
         { text: '"Hello! I\'ve read your job description. I can take it from here."', cls: 'quote' },
         'You feel a strange mix of relief and job insecurity.',
-        'Stage 2: tap Ask the AI on a bug. Each ask costs time and usage. Upgrade it in the Skill tree.'],
+        'Stage 2: tap Ask the AI on a bug. Each ask costs time, and you get a few a day. Upgrade it in the Skill tree.'],
       buttons: [{ label: 'Let\'s go', value: true }],
       dismissValue: true,
     });
@@ -775,14 +780,15 @@
 
   function drawStage3View() {
     const team = Economy.teamPerDay(state);
-    const paidNote = state.s3.paid < 1 ? ' (only ' + Math.round(state.s3.paid * 100) + '% paid today)' : '';
+    const share = Economy.workingShare(state);
+    const idleNote = share < 1 ? ' (' + Math.round((1 - share) * 100) + '% idle: rate limited)' : '';
     const debtChange = team.debt - team.cleans;
     const stats = byId('s3-stats');
     stats.textContent = '';
     stats.appendChild(rowsTable([
-      ['Bugs fixed a day', formatCount(Economy.fixesPerDay(state)) + paidNote],
+      ['Bugs fixed a day', formatCount(Economy.fixesPerDay(state)) + idleNote],
       ['Earned a day', formatMoney(Math.round(Economy.fixesPerDay(state) * Economy.STAGE3_PAY))],
-      ['AI usage each morning', formatMoney(team.usage)],
+      ['AI requests a day', formatCount(team.requests) + ' / ' + formatCount(Economy.requestLimit(state)) + ' limit'],
       ['Tech debt a day', (debtChange > 0 ? '+' : '') + debtChange.toFixed(1)],
     ]));
     drawHandButton();
@@ -833,7 +839,7 @@
 
   function agentStats(type) {
     const effects = Economy.skillEffects(state);
-    const usage = formatMoney(Math.round(type.usage * effects.usageMult)) + ' usage a day';
+    const usage = type.requests + ' request' + (type.requests > 1 ? 's' : '') + ' a day';
     if (type.role === 'fix') {
       return 'Fixes ' + formatCount(type.fixes * (1 + effects.fixBonus)) + ' a day · +'
         + (type.debt * effects.debtMult).toFixed(2) + ' debt · ' + usage;
