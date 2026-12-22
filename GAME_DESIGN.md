@@ -209,6 +209,8 @@ Ideas *(proposed)*:
   The Efficiency branch raises the limit.
 - **The speed-up:** from about 50 bugs a day at the start to quintillions a day at the end, mostly from
   the skill tree and the agents that hiring agents add.
+- **Bugs fixed a day** shows what's fixed and the max with no tech debt ("71 / 94 max"). Tap it for the
+  formula: fixed = max × (1 − debt × 0.4%), and fixed × debt × 0.4% bugs come back (v3.2).
 - **The balance:** bug fixers add tech debt, and tech debt adds bugs, so a run with no cleanup agents clears
   the backlog slower. It never stops it, since you can't lose.
 
