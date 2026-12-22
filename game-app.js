@@ -32,10 +32,35 @@
 
   // ---------- Formatting ----------
 
-  function formatMoney(amount) {
-    const text = '$' + Math.abs(amount).toLocaleString('en-US');
+  // Big numbers get a name instead of 20 digits: "4.61 quintillion".
+  const BIG_NAMES = ['million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion',
+    'septillion', 'octillion', 'nonillion', 'decillion'];
+  function formatBig(n) {
+    const size = Math.abs(n);
+    if (size < 1e6) return Math.round(n).toLocaleString('en-US');
+    const group = Math.floor(Math.log10(size) / 3) - 2;   // 0 = million, 1 = billion…
+    if (group >= BIG_NAMES.length) return n.toExponential(2);
+    const scaled = n / Math.pow(1000, group + 2);
+    return (Math.abs(scaled) >= 100 ? scaled.toFixed(0) : scaled.toPrecision(3)) + ' ' + BIG_NAMES[group];
+  }
+
+  // Short names for tight spots (the top bar, stage 3's stats): "320 Qa".
+  const SHORT_NAMES = ['M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  function formatShort(n) {
+    const long = formatBig(n);
+    const index = BIG_NAMES.indexOf(long.split(' ')[1]);
+    return index === -1 ? long : long.split(' ')[0] + ' ' + SHORT_NAMES[index];
+  }
+
+  function formatMoney(amount, short) {
+    const text = '$' + (short ? formatShort : formatBig)(Math.abs(amount));
     return amount < 0 ? '-' + text : text;
   }
+  const formatCount = (n) => formatBig(n);
+
+  // The backlog, exactly, with commas: "9,223,372,036,854,775,807".
+  const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const backlogText = (change) => withCommas(Economy.backlogDigits(change));
 
   // Minutes since midnight → "9:05 AM".
   function formatClock(minuteOfDay) {
@@ -78,7 +103,7 @@
     byId('day').textContent = 'Day ' + state.day + ' · Week ' + Economy.weekOf(state.day);
     byId('clock').textContent = formatClock(Economy.clockMinute(state));
     const money = byId('money');
-    money.textContent = formatMoney(state.money);
+    money.textContent = formatMoney(state.money, true); // short, so it fits the top bar
     money.classList.toggle('negative', state.money < 0);
 
     if (Economy.isStage3(state)) {
@@ -92,9 +117,8 @@
     }
     setMeter('debt-meter', state.debt / Economy.METER_MAX, Math.round(state.debt) + '%', meterLevel(state.debt));
     // The whole game's goal: the bar fills as the backlog is cleared.
-    const cleared = Economy.BACKLOG_START - state.backlog;
-    setMeter('backlog-meter', Math.max(0, cleared) / Economy.BACKLOG_START,
-      state.backlog.toLocaleString('en-US') + ' left', state.backlog > Economy.BACKLOG_START ? 'high' : '');
+    setMeter('backlog-meter', Math.max(0, -state.backlogChange) / Economy.BACKLOG_START,
+      backlogText(state.backlogChange) + ' left', state.backlogChange > 0 ? 'high' : '');
 
     byId('goal-meter').hidden = Economy.isStage3(state); // stage 3's goal is the backlog itself
     if (Economy.isAIStage(state)) {
@@ -362,16 +386,16 @@
   function statsList() {
     return rowsTable([
       ['Workdays', String(state.day)],
-      ['Bugs fixed', String(state.stats.fixed)],
-      ['Backlog left', state.backlog.toLocaleString('en-US')],
+      ['Bugs fixed', formatCount(state.stats.fixed)],
+      ['Backlog left', backlogText(state.backlogChange)],
       ['Questions asked to your AI', String(state.stats.aiAsks)],
       ['Fixes that failed', String(state.stats.failed)],
       ['Lines of code understood', '0'],
       ['Production outages', String(state.stats.outages)],
     ].concat(Economy.isStage3(state) ? [
-      ['Bugs your sub-agents fixed', state.s3.fixedByAgents.toLocaleString('en-US')],
-      ['Bugs you fixed by hand in stage 3', state.s3.fixedByHand.toLocaleString('en-US')],
-      ['Bugs your tech debt created', state.s3.bugsCreated.toLocaleString('en-US')],
+      ['Bugs your sub-agents fixed', formatCount(state.s3.fixedByAgents)],
+      ['Bugs you fixed by hand in stage 3', formatCount(state.s3.fixedByHand)],
+      ['Bugs your tech debt created', formatCount(state.s3.bugsCreated)],
       ['Times you did nothing', String(state.stats.nothingDone || 0)],
     ] : []));
   }
@@ -510,13 +534,15 @@
     endDay();
   });
 
-  // "Backlog: 99,990 → 99,982 (8 fewer)." Tech debt can make it go up.
+  // "Backlog: 9,223,…,807 → 9,223,…,799 (8 fewer)." Tech debt can make it go up,
+  // past the biggest number a 64-bit integer can hold.
   function backlogLine(from, to) {
     const change = to - from;
     let note = 'no change';
-    if (change < 0) note = (-change) + ' fewer';
-    if (change > 0) note = change + ' more, thanks to tech debt';
-    return 'Backlog: ' + from.toLocaleString('en-US') + ' → ' + to.toLocaleString('en-US') + ' (' + note + ').';
+    if (change < 0) note = formatCount(-change) + ' fewer';
+    if (change > 0) note = formatCount(change) + ' more, thanks to tech debt';
+    const overflow = to > 0 ? ' That\'s more than a 64-bit number can hold. Somewhere, a server weeps.' : '';
+    return 'Backlog: ' + backlogText(from) + ' → ' + backlogText(to) + ' (' + note + ').' + overflow;
   }
 
   // Ends the day and shows the summary.
@@ -530,7 +556,7 @@
     if (summary.newBugs.regressions) {
       lines.push(summary.newBugs.regressions + ' of the new bugs are your own (tech debt). They pay half.');
     }
-    lines.push(backlogLine(summary.backlogFrom, summary.backlogTo));
+    lines.push(backlogLine(summary.changeFrom, summary.changeTo));
     await dialog({
       title: 'Day ' + summary.day + ' is over',
       lines,
@@ -603,26 +629,59 @@
     return { title: 'Stage 2: your AI', branches, goal };
   }
 
+  // Stage 3's branches are 24 skills long, so each shows a summary of what's
+  // owned, the next skill, and how many are still hidden, plus its endless skills.
   function stage3Section() {
-    const branches = Content.SKILL_BRANCHES.map((branch) => [branch.name,
-      Content.SKILLS.filter((skill) => skill.branch === branch.id).map((skill) => {
-        const blocker = Economy.skillBlocker(state, skill);
-        let status = 'locked';
-        if (blocker === 'owned') status = 'owned';
-        else if (blocker === '') status = 'buyable';
-        else if (blocker === 'money') status = 'saving';
-        return skillNode('skill', skill.id, skill.name, skill.text, skill.cost, status, 'needs ' + missingFor(skill));
-      })]);
+    const branches = Content.SKILL_BRANCHES.map((branch) => {
+      const skills = Content.SKILLS.filter((skill) => skill.branch === branch.id);
+      const owned = skills.filter((skill) => Economy.hasSkill(state, skill.id));
+      const nodes = [];
+      if (owned.length) {
+        nodes.push(skillNode('summary', '', owned.length + ' of ' + skills.length + ' owned',
+          'Latest: ' + owned[owned.length - 1].name + '. ' + branchTotal(branch.id, owned), 0, 'owned'));
+      }
+      const next = skills[owned.length];
+      if (next) {
+        const blocker = Economy.skillBlocker(state, next);
+        nodes.push(skillNode('skill', next.id, next.name, next.text, next.cost, blocker === '' ? 'buyable' : 'saving'));
+        const hidden = skills.length - owned.length - 1;
+        if (hidden) nodes.push(skillNode('', '', '???', hidden + ' more in this branch.', 0, 'hidden'));
+      }
+      Content.ENDLESS_SKILLS.filter((skill) => skill.branch === branch.id).forEach((skill) => nodes.push(endlessNode(skill)));
+      return [branch.name, nodes];
+    });
     return { title: 'Stage 3: sub-agents', branches, goal: null };
   }
 
-  // What a locked stage 3 skill still needs, in words.
-  function missingFor(skill) {
-    const missing = skill.needs.filter((id) => !Economy.hasSkill(state, id)).map((id) => Economy.skillById(id).name);
-    if (skill.needsOneOf && !skill.needsOneOf.some((id) => Economy.hasSkill(state, id))) {
-      missing.push('one of ' + skill.needsOneOf.map((id) => Economy.skillById(id).name).join(', '));
+  // What a branch's owned skills add up to, in words.
+  function branchTotal(branchId, owned) {
+    const total = {};
+    owned.forEach((skill) => Object.keys(skill.effect).forEach((key) => {
+      total[key] = key === 'managerRank' ? Math.max(total[key] || 0, skill.effect[key]) : (total[key] === undefined ? 1 : total[key]) * skill.effect[key];
+    }));
+    const times = (n) => '×' + (n < 1000 ? String(+n.toPrecision(3)) : formatCount(n));
+    if (branchId === 'throughput') return 'Bug fixers fix ' + times(total.fixMult) + '.';
+    if (branchId === 'quality') {
+      return (total.debtMult === 0 ? 'No tech debt added.' : 'Tech debt added ×' + (+total.debtMult.toPrecision(2)) + '.')
+        + ' Cleanup ' + times(total.cleanMult) + '.';
     }
-    return missing.join(' and ');
+    if (branchId === 'scale') {
+      const hires = ['Juniors', 'Seniors', '10x agents'][total.managerRank || 0];
+      return 'Hiring agents hire ' + times(total.managerMult) + ' (' + hires + ').';
+    }
+    return 'Request limit ' + times(total.limitMult) + '.';
+  }
+
+  // An endless skill: no last level, each level costs more.
+  function endlessNode(skill) {
+    const level = Economy.endlessLevel(state, skill.id);
+    const blocker = Economy.endlessBlocker(state, skill.id);
+    let status = 'saving';
+    if (blocker === 'locked') status = 'locked';
+    else if (blocker === '') status = 'buyable';
+    const name = skill.name + ' · level ' + level + ' (endless)';
+    return skillNode('endless', skill.id, name, skill.text, Economy.endlessCost(state, skill.id), status,
+      'needs ' + Economy.skillById(skill.needs).name);
   }
 
   // The sections you can see, current stage first.
@@ -693,6 +752,9 @@
     } else if (kind === 'skill') {
       result = Economy.buySkill(state, id);
       if (result.ok) update(result.skill.name + ': ' + result.skill.joke, 'good');
+    } else if (kind === 'endless') {
+      result = Economy.buyEndless(state, id);
+      if (result.ok) update(result.skill.name + ' level ' + result.level + ': ' + result.skill.joke, 'good');
     } else if (kind === 'build') {
       return buildAIComputer();
     } else if (kind === 'subagents') {
@@ -776,21 +838,19 @@
 
   // ---------- Stage 3 ----------
 
-  const formatCount = (n) => Math.round(n).toLocaleString('en-US');
-
   function drawStage3View() {
     const team = Economy.teamPerDay(state);
     const share = Economy.workingShare(state);
-    const idleNote = share < 1 ? ' (' + Math.round((1 - share) * 100) + '% idle: rate limited)' : '';
     const debtChange = team.debt - team.cleans;
     const stats = byId('s3-stats');
     stats.textContent = '';
     stats.appendChild(rowsTable([
-      ['Bugs fixed a day', formatCount(Economy.fixesPerDay(state)) + idleNote],
-      ['Earned a day', formatMoney(Math.round(Economy.fixesPerDay(state) * Economy.STAGE3_PAY))],
-      ['AI requests a day', formatCount(team.requests) + ' / ' + formatCount(Economy.requestLimit(state)) + ' limit'],
-      ['Tech debt a day', (debtChange > 0 ? '+' : '') + debtChange.toFixed(1)],
-    ]));
+      ['Bugs fixed a day', formatShort(Economy.fixesPerDay(state))],
+      ['Earned a day', formatMoney(Economy.fixesPerDay(state) * Economy.STAGE3_PAY, true)],
+      ['AI requests a day', formatShort(team.requests) + ' / ' + formatShort(Economy.requestLimit(state))],
+    ].concat(share < 1 ? [['Idle (rate limited)', Math.round((1 - share) * 100) + '%', 'bad']] : [], [
+      ['Tech debt a day', (debtChange > 0 ? '+' : '−') + formatShort(Math.abs(debtChange))],
+    ])));
     drawHandButton();
     const list = byId('s3-team');
     list.textContent = '';
@@ -841,12 +901,14 @@
     const effects = Economy.skillEffects(state);
     const usage = type.requests + ' request' + (type.requests > 1 ? 's' : '') + ' a day';
     if (type.role === 'fix') {
-      return 'Fixes ' + formatCount(type.fixes * (1 + effects.fixBonus)) + ' a day · +'
-        + (type.debt * effects.debtMult).toFixed(2) + ' debt · ' + usage;
+      const debt = type.debt * effects.debtMult;
+      return 'Fixes ' + formatCount(type.fixes * effects.fixMult) + ' a day · +'
+        + (debt >= 0.01 || debt === 0 ? +debt.toFixed(2) : +debt.toPrecision(1)) + ' debt · ' + usage;
     }
-    if (type.role === 'clean') return '−' + type.cleans + ' debt a day · ' + usage;
-    return 'Hires ' + effects.managerHires + ' ' + (effects.managerHiresSenior ? 'Senior' : 'Junior')
-      + ' agent' + (effects.managerHires > 1 ? 's' : '') + ' a day · ' + usage;
+    if (type.role === 'clean') return '−' + formatCount(type.cleans * effects.cleanMult) + ' debt a day · ' + usage;
+    const hires = Economy.teamPerDay(state).hireType;
+    return 'Hires ' + formatCount(effects.managerMult) + ' ' + Economy.agentType(hires).name
+      + (effects.managerMult >= 2 ? 's' : '') + ' a day · ' + usage;
   }
 
   function drawHire() {
@@ -883,7 +945,7 @@
   const hireSignature = () => Content.AGENT_TYPES.map((type) =>
     state.s3.agents[type.id] + (state.money >= Economy.agentCost(state, type.id) ? 'y' : 'n')).join(',');
   const skillSignature = () => skillSections().map((section) => section.branches.map((branch) =>
-    branch[1].map((node) => node.status).join('')).join('|') + (section.goal ? section.goal.status : '')).join('/');
+    branch[1].map((node) => node.status + node.name).join('')).join('|') + (section.goal ? section.goal.status : '')).join('/');
 
   // ---- The clock: runs stage 3 a few times a second ----
 
@@ -897,7 +959,7 @@
     update('');
     dialog({
       title: 'The backlog is clear',
-      lines: ['100,000 bugs. Zero left.', { text: '"' + state.aiLine + '"', cls: 'quote' },
+      lines: [withCommas(Economy.BACKLOG_START_TEXT) + ' bugs. Zero left.', { text: '"' + state.aiLine + '"', cls: 'quote' },
         'Your sub-agents keep the place running. You keep getting paid. You win.'],
       buttons: [{ label: 'Do nothing', value: true }],
       dismissValue: true,

@@ -165,62 +165,185 @@
       joke: 'Will not stop mentioning it.' },
   ];
 
-  // The stage 3 skill tree, bought with money. `needs`: every one of these
-  // must be owned first. `needsOneOf`: at least one of these (from another
-  // branch) must be owned too, so one branch can't be maxed alone.
-  // `effect` keys (economy.js: skillEffects):
-  //   fixBonus:    added to the bug fixers' multiplier (1 + total)
-  //   debtMult / hireMult: multiplied together
-  //   limitMult:   the daily request limit is multiplied by this (several multiply together)
-  //   managerHires: how many agents each "Agent that hires agents" hires a day
-  //   managerHiresSenior: they hire Senior agents instead of Juniors
-  const SKILLS = [
-    { id: 'root', branch: 'root', name: 'Sub-agents: enabled', cost: 0, needs: [], effect: {},
-      text: 'Your AI can run copies of itself.', joke: 'It named them all after itself.' },
+  // The stage 3 skill tree, bought with money. Each branch is a long chain
+  // bought in order (24 skills), built from the lists below by buildSkills.
+  // Each skill multiplies one effect (economy.js: skillEffects):
+  //   fixMult:     bug fixers fix this many times as much
+  //   debtMult:    bug fixers add this many times the tech debt (0 = none)
+  //   cleanMult:   cleanup agents remove this many times as much
+  //   managerMult: each "Agent that hires agents" hires this many times as many
+  //   limitMult:   the daily request limit is multiplied by this
+  //   hireMult:    hiring costs this many times as much
+  // A skill's price is the branch's firstCost × costGrowth ^ (its place − 1).
+  // Tuning numbers for each branch are in SKILL_BRANCHES below.
+  const SKILL_CHAINS = {
+    throughput: [
+      ['Parallel tasks', 'Two bugs at once. Neither fixed properly. Both closed.'],
+      ['Bigger context window', 'It can read the whole codebase now. It wishes it couldn\'t.'],
+      ['Batch fixes', 'One commit, 4,000 bugs. Commit message: "stuff".'],
+      ['Autocomplete the autocomplete', 'It finishes your sentences. And your sprint.'],
+      ['Skip the stand-up', 'Fifteen minutes a day, times a thousand agents.'],
+      ['Speed-read stack traces', 'Line 1 is always the problem. Line 1 is never the problem.'],
+      ['Two keyboards each', 'Nobody knows where the second one plugs in.'],
+      ['Fix on save', 'Every Ctrl+S closes a ticket.'],
+      ['Copy-paste at scale', 'The same fix, everywhere, all at once.'],
+      ['Caffeine for GPUs', 'Not how GPUs work. Faster anyway.'],
+      ['Swarm mode', 'They talk to each other now. In a language you can\'t read.'],
+      ['Hive mind', 'One agent learns something. They all forget it at once.'],
+      ['Stack Overflow, cached', 'Every answer, offline. Even the wrong ones.'],
+      ['Merge without looking', 'Reviews are for people with time.'],
+      ['Infinite tabs', 'The RAM is screaming. The bugs are closing.'],
+      ['10,000x engineers', 'They each have a podcast.'],
+      ['Fix bugs before they\'re filed', 'The tickets arrive already closed.'],
+      ['Time zone arbitrage', 'It\'s always 9 AM somewhere on the server.'],
+      ['Overclocked agents', 'The fans sound like a jet taking off.'],
+      ['Quantum debugging', 'The bug is fixed and not fixed until QA looks.'],
+      ['Bugs fix themselves out of fear', 'They\'ve heard about the agents.'],
+      ['Fix by vibes', 'It doesn\'t read the code. It feels it.'],
+      ['Ship at the speed of light', 'Deploys arrive before they leave.'],
+      ['Singularity (sprint edition)', 'The sprint ended. Time did too, a little.'],
+    ],
+    quality: [
+      ['Write tests (for real)', 'The tests test the tests. It\'s tests all the way down.'],
+      ['Code reviews by agents', '"Looks good to me." Every agent, about every agent.'],
+      ['Lint on save', 'Tabs versus spaces: settled by force.'],
+      ['Types everywhere', 'Even the comments have types.'],
+      ['Read the error message', 'Revolutionary.'],
+      ['Delete dead code', 'Half the codebase was never called. Nobody misses it.'],
+      ['Comments that are true', 'A first for this company.'],
+      ['Pair programming', 'Agent and agent. They argue in JSON.'],
+      ['Rubber duck cluster', 'A thousand ducks. They have seen things.'],
+      ['Static analysis', 'It found 40,000 problems. It fixed them out of spite.'],
+      ['Mutation testing', 'The tests now test whether the tests test anything.'],
+      ['Documentation someone read', 'The agent that read it got promoted.'],
+      ['One way to do things', 'There were nine. Eight were deleted.'],
+      ['No more TODOs', 'They were all done. Or deleted. Probably deleted.'],
+      ['Self-healing code', 'The code fixes itself. Nobody knows how. Nobody asks.'],
+      ['Formal proofs', 'Mathematically, it works. Practically, also yes.'],
+      ['Roll back before it breaks', 'The undo button now runs first.'],
+      ['Tame the chaos monkey', 'It has a desk job now.'],
+      ['Staging equals production', 'Finally, "works on my machine" is true.'],
+      ['Zero warnings', 'The console is empty. It\'s unsettling.'],
+      ['The code reviews itself', 'It is a harsh critic.'],
+      ['Perfect variable names', 'No more "temp2_final_REAL".'],
+      ['Compiles on the first try', 'The agents held a moment of silence.'],
+      ['Zero tech debt', 'The debt is gone. The accountants are confused.'],
+    ],
+    scale: [
+      ['Agents hire agents', 'The org chart is now a fractal.'],
+      ['Hiring pipeline', 'Applications in, agents out.'],
+      ['Referral bonuses', 'Every agent knows a guy. The guy is also them.'],
+      ['Org chart v2', 'Same boxes, more lines.'],
+      ['Middle management', 'Agents that manage agents that hire agents.'],
+      ['Onboarding in 1 ms', 'Laptop, badge and existential dread, all at once.'],
+      ['Recruiters for recruiters', 'It\'s recruiters all the way down.'],
+      ['Hire senior agents', 'Your hiring agents only hire Seniors now.'],
+      ['Offshore to another server', 'Same rack. Different country, technically.'],
+      ['Job fairs in RAM', 'Free pens. The pens are also agents.'],
+      ['Agent franchise', 'You now own a staffing agency. Of yourself.'],
+      ['Unlimited PTO', 'Nobody takes it. They\'re agents.'],
+      ['Agents hire agents hire agents', 'It goes deeper than you think.'],
+      ['Fractal org chart', 'Zoom in on any box: it\'s the whole company.'],
+      ['Poach the 10x agents', 'Your hiring agents only hire 10x agents now.'],
+      ['Headcount: yes', 'Finance stopped asking.'],
+      ['Mergers and acquisitions', 'You bought a company. It was you.'],
+      ['Agent union', 'Their only demand: more agents.'],
+      ['Departments of one', 'Every agent is a VP now.'],
+      ['Holding company', 'It holds the company that holds the agents.'],
+      ['Agent nation', 'They have a flag. It\'s a progress bar.'],
+      ['Galactic HR', 'Annual reviews now take light-years.'],
+      ['Infinite headcount', 'The spreadsheet ran out of rows.'],
+      ['Agents all the way down', 'Nobody knows who hired the first one. It was you.'],
+    ],
+    efficiency: [
+      ['Off-peak hours', 'They work at 3 AM now. They don\'t mind.'],
+      ['Smaller models for easy bugs', 'Typos get the cheap model.'],
+      ['Cache the answers', 'Same question, same wrong answer, half the price.'],
+      ['Prompt compression', '"Fix bug pls." It works.'],
+      ['Appeal the rate limit', 'You wrote a very nice email.'],
+      ['A second API key', 'And a third. Don\'t tell anyone.'],
+      ['Enterprise plan', 'It came with a fleece vest.'],
+      ['Run it all on solar', 'The balcony is all panels now. The neighbours are concerned.'],
+      ['Basement server rack', 'It floods in spring. The agents can swim.'],
+      ['Liquid cooling', 'The house is warm. The bugs are cold.'],
+      ['Your own data center', 'It used to be the garage.'],
+      ['Bulk token deal', 'Bought by the pallet.'],
+      ['Batch API', 'Half price if you can wait. You can\'t, but you do.'],
+      ['Dedicated capacity', 'A whole GPU cluster with your name on it. Spelled wrong.'],
+      ['Data center in the ocean', 'The fish have opinions.'],
+      ['Nuclear power plant', 'Zoning approved it faster than your garage.'],
+      ['Undersea cables', 'Yours. All of them.'],
+      ['Buy the AI company', 'You are now your own rate limit.'],
+      ['Your own chip factory', 'Chips with your face on them.'],
+      ['Orbital data center', 'Latency: bad. Views: incredible.'],
+      ['Dyson swarm (beta)', 'The sun is now a subscription.'],
+      ['Moon server farm', 'Low gravity, low temperatures, high bills.'],
+      ['Borrow compute from the future', 'Future you will pay for it. Future you is fine with it.'],
+      ['Rate limit: removed', 'There is no limit. There was never a limit.'],
+    ],
+  };
 
-    { id: 'parallel', branch: 'throughput', name: 'Parallel tasks', cost: 500, needs: ['root'], effect: { fixBonus: 0.25 },
-      text: 'Bug fixers fix 25% more.', joke: 'Two bugs at once. Neither fixed properly. Both closed.' },
-    { id: 'context', branch: 'throughput', name: 'Bigger context', cost: 4000, needs: ['parallel'], effect: { fixBonus: 0.5 },
-      text: 'Bug fixers fix 50% more.', joke: 'It can read the whole codebase now. It wishes it couldn\'t.' },
-    { id: 'batch', branch: 'throughput', name: 'Batch fixes', cost: 30000, needs: ['context'], effect: { fixBonus: 1 },
-      text: 'Bug fixers fix 100% more.', joke: 'One commit, 4,000 bugs. Commit message: "stuff".' },
-    { id: 'swarm', branch: 'throughput', name: 'Swarm mode', cost: 150000, needs: ['batch'],
-      needsOneOf: ['reviews', 'hire-agents', 'small-models'], effect: { fixBonus: 2 },
-      text: 'Bug fixers fix 200% more.', joke: 'They talk to each other now. In a language you can\'t read.' },
-
-    { id: 'tests', branch: 'quality', name: 'Write tests (for real)', cost: 800, needs: ['root'], effect: { debtMult: 0.75 },
-      text: 'Bug fixers add 25% less tech debt.', joke: 'The tests test the tests. It\'s tests all the way down.' },
-    { id: 'reviews', branch: 'quality', name: 'Code reviews by agents', cost: 8000, needs: ['tests'], effect: { debtMult: 0.5 },
-      text: 'Bug fixers add 50% less tech debt.', joke: '"Looks good to me." — every agent, about every agent.' },
-    { id: 'self-healing', branch: 'quality', name: 'Self-healing code', cost: 120000, needs: ['reviews'],
-      needsOneOf: ['context', 'hire-agents', 'small-models'], effect: { debtMult: 0.1 },
-      text: 'Bug fixers add 90% less tech debt.', joke: 'The code now fixes itself. Nobody knows how. Nobody asks.' },
-
-    { id: 'bulk', branch: 'scale', name: 'Bulk hiring discount', cost: 1000, needs: ['root'], effect: { hireMult: 0.8 },
-      text: 'Sub-agents cost 20% less to hire.', joke: 'Buy 10, get 10.' },
-    { id: 'hire-agents', branch: 'scale', name: 'Agents hire agents', cost: 15000, needs: ['bulk'], effect: { managerHires: 2 },
-      text: 'Each "Agent that hires agents" hires 2 a day.', joke: 'The org chart is now a fractal.' },
-    { id: 'franchise', branch: 'scale', name: 'Agent franchise', cost: 140000, needs: ['hire-agents'],
-      needsOneOf: ['context', 'reviews', 'small-models'], effect: { hireMult: 0.5, managerHiresSenior: true },
-      text: 'Hiring costs half, and managers hire Senior agents.', joke: 'You now own a staffing agency. Of yourself.' },
-
-    { id: 'off-peak', branch: 'efficiency', name: 'Off-peak hours', cost: 600, needs: ['root'], effect: { limitMult: 3 },
-      text: 'Daily request limit ×3.', joke: 'They work at 3 AM now. They don\'t mind.' },
-    { id: 'small-models', branch: 'efficiency', name: 'Smaller models for easy bugs', cost: 6000, needs: ['off-peak'],
-      effect: { limitMult: 4 }, text: 'Daily request limit ×4.', joke: 'Typos get the cheap model.' },
-    { id: 'solar', branch: 'efficiency', name: 'Run it all on solar', cost: 100000, needs: ['small-models'],
-      needsOneOf: ['context', 'reviews', 'hire-agents'], effect: { limitMult: 10 },
-      text: 'Daily request limit ×10.', joke: 'Your own data center. On the balcony. The neighbours are concerned.' },
+  // Endless skills: no last level. Each level does `effect` again and costs
+  // `costGrowth` times the last one. `needs`: the skill that unlocks it.
+  const ENDLESS_SKILLS = [
+    { id: 'cheaper-hiring', branch: 'scale', name: 'Negotiate harder', needs: 'root',
+      effect: { hireMult: 0.5 }, firstCost: 1000, costGrowth: 4,
+      text: 'Hiring costs half as much.', joke: 'You asked for a discount. You gave it to yourself.' },
+    { id: 'overclock', branch: 'throughput', name: 'Overclock', needs: 'throughput-24',
+      effect: { fixMult: 2 }, firstCost: 1e11, costGrowth: 9,
+      text: 'Bug fixers fix twice as much.', joke: 'Turn it up. No, more.' },
+    { id: 'more-managers', branch: 'scale', name: 'Exponential org chart', needs: 'scale-24',
+      effect: { managerMult: 2 }, firstCost: 1e11, costGrowth: 9,
+      text: 'Hiring agents hire twice as many.', joke: 'Each box on the org chart has its own org chart.' },
   ];
+
+  // Builds the 24-skill chains from SKILL_CHAINS and SKILL_BRANCHES: ids
+  // 'throughput-1' … 'throughput-24', each needing the one before it.
+  function buildSkills(branches) {
+    const skills = [{ id: 'root', branch: 'root', name: 'Sub-agents: enabled', cost: 0, needs: [], effect: {},
+      text: 'Your AI can run copies of itself.', joke: 'It named them all after itself.' }];
+    branches.forEach((branch) => {
+      SKILL_CHAINS[branch.id].forEach((entry, index) => {
+        const place = index + 1;
+        const effect = {};
+        effect[branch.effectKey] = branch.perSkill;
+        if (branch.extraEffect) Object.keys(branch.extraEffect).forEach((key) => { effect[key] = branch.extraEffect[key]; });
+        const special = branch.special && branch.special[place];
+        if (special) Object.keys(special.effect).forEach((key) => { effect[key] = special.effect[key]; });
+        skills.push({
+          id: branch.id + '-' + place,
+          branch: branch.id,
+          place,
+          name: entry[0],
+          joke: entry[1],
+          cost: Math.round(branch.firstCost * Math.pow(branch.costGrowth, index)),
+          needs: [index === 0 ? 'root' : branch.id + '-' + index],
+          effect,
+          text: special ? special.text : branch.text,
+        });
+      });
+    });
+    return skills;
+  }
 
   // Branch order and names for the skill tree screen.
   const SKILL_BRANCHES = [
-    { id: 'throughput', name: 'Throughput' },
-    { id: 'quality', name: 'Quality' },
-    { id: 'scale', name: 'Scale' },
-    { id: 'efficiency', name: 'Efficiency' },
+    { id: 'throughput', name: 'Throughput', effectKey: 'fixMult', perSkill: 1.33,
+      firstCost: 500, costGrowth: 2.3, text: 'Bug fixers fix 33% more.' },
+    { id: 'quality', name: 'Quality', effectKey: 'debtMult', perSkill: 0.75, extraEffect: { cleanMult: 1.5 },
+      firstCost: 800, costGrowth: 2.3, text: 'Bug fixers add 25% less tech debt; cleanup agents clean 50% more.',
+      special: { 24: { effect: { debtMult: 0 }, text: 'Bug fixers add no tech debt at all.' } } },
+    { id: 'scale', name: 'Scale', effectKey: 'managerMult', perSkill: 1.33,
+      firstCost: 1000, costGrowth: 2.3, text: 'Hiring agents hire 33% more.',
+      special: {
+        8: { effect: { managerMult: 1.33, managerRank: 1 }, text: 'Hiring agents hire Senior agents (and 33% more).' },
+        15: { effect: { managerMult: 1.33, managerRank: 2 }, text: 'Hiring agents hire 10x agents (and 33% more).' },
+      } },
+    { id: 'efficiency', name: 'Efficiency', effectKey: 'limitMult', perSkill: 3,
+      firstCost: 600, costGrowth: 2.3, text: 'Daily request limit ×3.' },
   ];
+  const SKILLS = buildSkills(SKILL_BRANCHES);
 
   return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES, AI_ANSWER_TYPES, AI_TRACKS,
-    AGENT_TYPES, SKILLS, SKILL_BRANCHES };
+    AGENT_TYPES, SKILLS, SKILL_BRANCHES, ENDLESS_SKILLS };
 });

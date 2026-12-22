@@ -531,6 +531,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .rows td { padding: 4px 2px; border-bottom: 1px solid var(--line); }
 .rows td.num { text-align: right; white-space: nowrap; }
 .rows tr.total td { font-weight: 700; border-bottom: none; }
+.rows tr.bad td { color: var(--error); }
 
 
 /* Shop */

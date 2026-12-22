@@ -1,7 +1,7 @@
 # AI Dev Take Over
 
 A satirical incremental web game: you are a contractor who can't code, paid per bug fixed. The goal is
-to clear a **backlog of 100,000 bugs** in about an hour, with more and more help from AI. The full design is in `GAME_DESIGN.md`.
+to clear a **backlog of 9,223,372,036,854,775,807 bugs** (the largest 64-bit integer), with more and more help from AI. The full design is in `GAME_DESIGN.md`.
 
 Built the same way as its sister apps, Multi Puzzle (https://github.com/ZekeInc/Multi-Puzzle) and
 Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript, no dependencies and
@@ -53,12 +53,17 @@ testing. `economy.js` gets the other two with `require()` in Node and from `wind
 
 ## The backlog (whole-game goal)
 
-`state.backlog` starts at `BACKLOG_START` (100,000). Each fixed bug clears one. Tech debt creates more:
+The backlog starts at 9,223,372,036,854,775,807 (`BACKLOG_START_TEXT`). JavaScript numbers are exact only
+up to 2^53, so the state keeps **`state.backlogChange`** (bugs created − bugs fixed; backlog = start + change)
+and `Economy.backlogDigits(change)` writes the backlog out exactly from two safe-integer parts. Use
+`backlogLeft(state)` (a rounded number) only for maths and `backlogCleared(state)` for the ending. Money and
+counts in the UI use `formatBig` ("4.61 quintillion") or `formatShort` ("4.61 Qi") in tight spots.
+Each fixed bug clears one. Tech debt creates more:
 each point of debt an answer adds creates `BUGS_PER_DEBT_POINT` (0.1) bugs, rounded, and an outage adds
 `OUTAGE_BUGS` (50). Stages 1 and 2 barely dent it on purpose (careful play: about −20 in stage 1, about
-even in stage 2; reckless play grows it by hundreds to thousands). Stage 3 (not built) is meant to clear
+even in stage 2; reckless play grows it by hundreds to thousands). Stage 3 clears
 the rest at a massively growing rate. Shown as the **Backlog** bar and on the end-of-day summary
-(`backlogLine` in `game-app.js`). Older saves get `100,000 − bugs fixed` (`migrate`).
+(`backlogLine` in `game-app.js`). Older saves (100,000-bug backlog) keep how far it moved (`migrate`).
 
 ## Stage 1 rules (`economy.js`)
 
@@ -129,8 +134,9 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   ahead; nothing happens while the app is closed).
 - **Sub-agents** (`AGENT_TYPES`, Hire menu, `hireAgent`): bug fixers (Intern, Junior, Senior, 10x),
   code cleanup (Linter bot, Refactor agent, "Rewrite it in Rust" agent) and the Agent that hires agents
-  (hires Juniors each day). Each extra one of a type costs `HIRE_COST_GROWTH` (×1.15) more. You start
-  with `STARTER_INTERNS` (2).
+  (hires Juniors each day). Each extra one of a type you hire yourself costs `HIRE_COST_GROWTH` (×1.15)
+  more (`s3.bought`; agents that hiring agents add don't raise the price). You start with
+  `STARTER_INTERNS` (2).
 - **Rate limit:** each agent type uses `requests` a day; the team shares `REQUEST_LIMIT` (10) a day,
   multiplied by the Efficiency skills (`limitMult`: ×3, ×4, ×10). Past the limit, `workingShare` gives
   every agent the same cut. Nothing costs money to keep running, so the team can't stall.
@@ -139,10 +145,15 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
 - **Fix a bug by hand:** one bug, `HAND_FIX_PAY` ($5), `HAND_FIX_SECONDS` (1.5 s) between taps. It always
   works, so you're never stuck without money.
-- **Skill tree, stage 3 part** (`SKILLS`, `buySkill`, `skillEffects`): four branches (Throughput,
-  Quality, Scale, Efficiency). `needs` must all be owned; `needsOneOf` (the last skill in each branch)
-  needs one skill from another branch. The free `root` skill is owned from the start and drawn as the
-  stage 2 Sub-agents node.
+- **Skill tree, stage 3 part** (`content.js`: `SKILL_CHAINS` names and jokes, `SKILL_BRANCHES` tuning,
+  `buildSkills`): four branches of 24 skills (ids `throughput-1` … `-24`), each needing the one before.
+  Each skill multiplies one effect (`skillEffects`: `fixMult`, `debtMult` + `cleanMult`, `managerMult` +
+  `managerRank`, `limitMult`); prices grow ×2.3 a skill. Quality's 24th skill sets debt to 0; Efficiency
+  ends at a request limit in the trillions. **Endless skills** (`ENDLESS_SKILLS`, `buyEndless`,
+  `s3.endless` = levels): Overclock (fix ×2) and Exponential org chart (hire ×2), after their branch, price
+  ×9 a level from $100 billion; Negotiate harder (hiring cost ×0.5, price ×4 a level from $1,000), open from
+  the start. The free `root` skill is drawn as the stage 2 Sub-agents node. The screen shows each branch
+  as a summary of what's owned, the next skill and how many are hidden.
 - **The ending:** the backlog hits 0 → `stageComplete`, an ending pop-up, and an end screen with stats
   and a **Do nothing** button (`doNothing`, +$250 each tap).
 
@@ -152,11 +163,12 @@ The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4
 
 - **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
 - **Stage 2** (target 5–10 min): ~95–105 actions.
-- **Stage 3** (target ~45 min efficient, longer on average): an efficient player ~40 min, an average one
-  ~67 min (in a Node simulation: efficient buys the best value as soon as it
-  can and keeps cleanup in step with debt; average checks every ~15 s and cleans up late).
-- Because stage 3 grows exponentially, the backlog size barely changes its length (1,000,000 bugs adds
-  only ~5–8 min); pay per bug (`STAGE3_PAY`) is the main dial.
+- **Stage 3** (target ~45 min efficient, ~90 average): an efficient player ~47 min, an average one ~95 min
+  (in a Node simulation: efficient checks every second, makes up to 5 purchases a second, buys the best
+  value and keeps cleanup in step with debt; average checks every ~15 s, buys up to 3 of the top options,
+  and cleans up late).
+- Very sensitive: skill price growth (2.3) and the per-skill ×1.33 are the main dials (2.2 / ×1.4 makes
+  efficient play 30 min; 2.5 / ×1.3 makes it 107).
 
 ## Conventions
 

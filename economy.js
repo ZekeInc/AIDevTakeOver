@@ -65,7 +65,16 @@
 
   // The whole game's goal: clear the backlog. Stages 1 and 2 barely dent it;
   // stage 3's sub-agents clear the rest.
-  const BACKLOG_START = 100000;           // bugs in the backlog at the start
+  // The backlog starts at the largest number a 64-bit integer can hold.
+  // JavaScript numbers are exact only up to Number.MAX_SAFE_INTEGER (about
+  // 9.007e15), so the state keeps the backlog as a change from the start
+  // (backlogChange: bugs created − bugs fixed), which stays exact for a long
+  // time, and backlogDigits writes it out exactly with whole-number parts.
+  const BACKLOG_START_TEXT = '9223372036854775807';
+  const BACKLOG_START = 9223372036854775807; // as a JavaScript number (rounded): for maths only
+  const BACKLOG_HIGH = 9223372036;           // BACKLOG_START_TEXT split into two exact parts:
+  const BACKLOG_LOW = 854775807;             // HIGH × 1e9 + LOW
+  const BILLION = 1e9;
   const BUGS_PER_DEBT_POINT = 0.1;        // each point of tech debt added creates this many bugs...
   const OUTAGE_BUGS = 50;                 // ...and an outage creates this many
 
@@ -260,8 +269,8 @@
       upgrades: [],
       classTier: 0,         // class tiers taken (see Content.CLASSES)
       stage: 1,             // 1 = Pre-AI, 2 = AI
-      backlog: BACKLOG_START, // bugs left to clear: the whole game's goal
-      backlogAtDayStart: BACKLOG_START, // for the end-of-day summary
+      backlogChange: 0,     // bugs created − bugs fixed (backlog = BACKLOG_START + this)
+      changeAtDayStart: 0,  // for the end-of-day summary
       aiTiers: { speed: 0, efficiency: 0, accuracy: 0 }, // stage 2 upgrade tracks
       aiLine: '',           // the AI's latest chat line
       earnedToday: 0,
@@ -303,10 +312,13 @@
     if (!state.aiLine) state.aiLine = '';
     if (!state.stats.aiAsks) state.stats.aiAsks = 0;
     if (!state.classTier) state.classTier = 0;
-    if (state.backlog === undefined) {
-      // Older saves: count the bugs already fixed against the backlog.
-      state.backlog = Math.max(0, BACKLOG_START - state.stats.fixed);
-      state.backlogAtDayStart = state.backlog;
+    if (state.backlogChange === undefined) {
+      // Older saves had a 100,000-bug backlog: keep how far it moved.
+      const OLD_START = 100000;
+      state.backlogChange = state.backlog === undefined ? -state.stats.fixed : state.backlog - OLD_START;
+      state.changeAtDayStart = state.backlogChange;
+      delete state.backlog;
+      delete state.backlogAtDayStart;
     }
     if (!state.coworkerHelpsToday) state.coworkerHelpsToday = 0;
     // v3.0: saves that had finished stage 2 carry on into stage 3.
@@ -320,9 +332,21 @@
     delete state.aiUsageToday;
     delete state.stats.aiSpent;
     if (!state.aiAsksToday) state.aiAsksToday = 0;
-    if (state.s3) ['paid', 'dayStarted', 'usageSpent'].forEach((key) => { delete state.s3[key]; });
+    if (state.s3) migrateStage3(state.s3);
     state.bugs.forEach((bug) => { if (bug.aiAnswer === undefined) bug.aiAnswer = null; });
     return state;
+  }
+
+  // v3.0's bigger tree: old skill ids are refunded, and agent prices now
+  // count only agents you hired yourself.
+  function migrateStage3(s3) {
+    ['paid', 'dayStarted', 'usageSpent'].forEach((key) => { delete s3[key]; });
+    if (!s3.endless) s3.endless = {};
+    if (!s3.bought) {
+      s3.bought = {};
+      Object.keys(s3.agents).forEach((id) => { s3.bought[id] = s3.agents[id]; });
+    }
+    s3.skills = s3.skills.filter((id) => Content.SKILLS.some((skill) => skill.id === id));
   }
 
   // ---------- Fixing a bug ----------
@@ -420,8 +444,28 @@
     return applyAnswer(state, bug, answer, rand);
   }
 
+  // ---------- The backlog ----------
+
   function addBacklog(state, bugs) {
-    state.backlog += bugs;
+    state.backlogChange += bugs;
+  }
+
+  // Bugs left, as a JavaScript number (rounded at this size: for maths, not display).
+  const backlogLeft = (state) => Math.max(0, BACKLOG_START + state.backlogChange);
+  const backlogCleared = (state) => state.backlogChange <= -BACKLOG_START;
+
+  // The backlog for a given change from the start, as exact digits while the
+  // change is a safe integer (all of stages 1 and 2, and early stage 3).
+  // Beyond that the last few digits are approximate; nobody can tell.
+  function backlogDigits(change) {
+    if (change <= -BACKLOG_START) return '0';
+    if (Math.abs(change) > Number.MAX_SAFE_INTEGER) return Math.max(0, BACKLOG_START + change).toFixed(0);
+    let low = BACKLOG_LOW + change;               // exact: both parts are safe integers
+    const carry = Math.floor(low / BILLION);
+    low -= carry * BILLION;
+    const high = BACKLOG_HIGH + carry;
+    if (high <= 0) return String(high * BILLION + low);
+    return String(high) + String(low).padStart(9, '0');
   }
 
   // Tries an answer (from Dev Search or the AI) on a bug: spends its time,
@@ -437,7 +481,7 @@
     if (answer.type === 'coworker') state.coworkerHelpsToday++;
 
     if (fixed) {
-      state.backlog = Math.max(0, state.backlog - 1);
+      if (!backlogCleared(state)) state.backlogChange--;
       state.money += bug.pay;
       state.earnedToday += bug.pay;
       state.bugs.splice(state.bugs.indexOf(bug), 1);
@@ -571,6 +615,8 @@
     agents.intern = STARTER_INTERNS;
     state.s3 = {
       agents,               // how many of each sub-agent type you own
+      bought: emptyAgentCounts(), // how many of each you hired yourself (sets the price)
+      endless: {},          // endless skills: id -> levels bought
       skills: ['root'],     // skill tree skills owned
       running: false,       // is the workday running?
       dayElapsed: 0,        // seconds of the current workday done
@@ -584,30 +630,68 @@
     aiSays(state, 'stage3', rand);
   }
 
+  function emptyAgentCounts() {
+    const counts = {};
+    Content.AGENT_TYPES.forEach((type) => { counts[type.id] = 0; });
+    return counts;
+  }
+
   const agentType = (typeId) => Content.AGENT_TYPES.find((type) => type.id === typeId);
   const skillById = (skillId) => Content.SKILLS.find((skill) => skill.id === skillId);
   const hasSkill = (state, skillId) => state.s3.skills.indexOf(skillId) !== -1;
 
-  // The combined effect of every skill owned.
+  // What hiring agents hire, by managerRank (Scale skills raise it).
+  const MANAGER_HIRES = ['junior', 'senior', 'tenx'];
+
+  const endlessById = (id) => Content.ENDLESS_SKILLS.find((skill) => skill.id === id);
+  const endlessLevel = (state, id) => state.s3.endless[id] || 0;
+
+  // The combined effect of every skill owned, endless levels included.
+  // Every key is a multiplier (they multiply together) except managerRank,
+  // where the highest wins.
   function skillEffects(state) {
-    const effects = { fixBonus: 0, debtMult: 1, hireMult: 1, limitMult: 1, managerHires: 1, managerHiresSenior: false };
-    for (const skillId of state.s3.skills) {
-      const effect = skillById(skillId).effect;
+    const effects = { fixMult: 1, debtMult: 1, cleanMult: 1, hireMult: 1, limitMult: 1, managerMult: 1, managerRank: 0 };
+    const addEffect = (effect, times) => {
       for (const key of Object.keys(effect)) {
-        if (key === 'fixBonus') effects.fixBonus += effect[key];                  // stack by adding
-        else if (key === 'managerHires') effects.managerHires = Math.max(effects.managerHires, effect[key]);
-        else if (key === 'managerHiresSenior') effects.managerHiresSenior = true;
-        else effects[key] *= effect[key];                                       // multipliers stack by multiplying
+        if (key === 'managerRank') effects.managerRank = Math.max(effects.managerRank, effect[key]);
+        else effects[key] *= Math.pow(effect[key], times);
       }
+    };
+    for (const skillId of state.s3.skills) addEffect(skillById(skillId).effect, 1);
+    for (const skill of Content.ENDLESS_SKILLS) {
+      const levels = endlessLevel(state, skill.id);
+      if (levels) addEffect(skill.effect, levels);
     }
     return effects;
+  }
+
+  // ---------- Endless skills ----------
+
+  // The price of an endless skill's next level.
+  const endlessCost = (state, id) => {
+    const skill = endlessById(id);
+    return Math.round(skill.firstCost * Math.pow(skill.costGrowth, endlessLevel(state, id)));
+  };
+
+  // '' if the next level can be bought, else 'locked' or 'money'.
+  function endlessBlocker(state, id) {
+    if (!hasSkill(state, endlessById(id).needs)) return 'locked';
+    if (state.money < endlessCost(state, id)) return 'money';
+    return '';
+  }
+
+  function buyEndless(state, id, rand) {
+    const skill = endlessById(id);
+    if (!skill || !isStage3(state) || blocked(state) || endlessBlocker(state, id)) return { ok: false };
+    state.money -= endlessCost(state, id);
+    state.s3.endless[id] = endlessLevel(state, id) + 1;
+    return { ok: true, skill, level: state.s3.endless[id], line: aiSays(state, 'skill', rand) };
   }
 
   // Can this skill be bought? Returns '' if yes, or why not: 'owned', 'locked', 'money'.
   function skillBlocker(state, skill) {
     if (hasSkill(state, skill.id)) return 'owned';
     if (!skill.needs.every((id) => hasSkill(state, id))) return 'locked';
-    if (skill.needsOneOf && !skill.needsOneOf.some((id) => hasSkill(state, id))) return 'locked';
     if (state.money < skill.cost) return 'money';
     return '';
   }
@@ -620,10 +704,11 @@
     return { ok: true, skill, line: aiSays(state, 'skill', rand) };
   }
 
-  // The price of the next agent of a type.
+  // The price of the next agent of a type. It grows with the ones you hired
+  // yourself, not the ones hiring agents add (those would make it endless).
   function agentCost(state, typeId) {
     const type = agentType(typeId);
-    return Math.round(type.cost * Math.pow(HIRE_COST_GROWTH, state.s3.agents[typeId]) * skillEffects(state).hireMult);
+    return Math.max(1, Math.round(type.cost * Math.pow(HIRE_COST_GROWTH, state.s3.bought[typeId]) * skillEffects(state).hireMult));
   }
 
   function hireAgent(state, typeId, rand) {
@@ -633,6 +718,7 @@
     if (state.money < cost) return { ok: false, reason: 'money' };
     state.money -= cost;
     state.s3.agents[typeId]++;
+    state.s3.bought[typeId]++;
     return { ok: true, type, cost, line: aiSays(state, 'hire', rand) };
   }
 
@@ -646,12 +732,13 @@
       if (!count) continue;
       if (type.role === 'fix') { team.fixes += count * type.fixes; team.debt += count * type.debt; }
       if (type.role === 'clean') team.cleans += count * type.cleans;
-      if (type.role === 'hire') team.hires += count * effects.managerHires;
+      if (type.role === 'hire') team.hires += count * effects.managerMult;
       team.requests += count * type.requests;
     }
-    team.fixes *= 1 + effects.fixBonus;
+    team.fixes *= effects.fixMult;
     team.debt *= effects.debtMult;
-    team.hiresSenior = effects.managerHiresSenior;
+    team.cleans *= effects.cleanMult;
+    team.hireType = MANAGER_HIRES[effects.managerRank];
     return team;
   }
 
@@ -682,9 +769,9 @@
     const share = (seconds / DAY_SECONDS) * working;
     const team = teamPerDay(state);
     state.s3.carryFix += fixesPerDay(state) * (seconds / DAY_SECONDS);
-    const fixed = Math.min(Math.floor(state.s3.carryFix), state.backlog);
+    const fixed = Math.min(Math.floor(state.s3.carryFix), backlogLeft(state));
     state.s3.carryFix -= Math.floor(state.s3.carryFix);
-    state.backlog -= fixed;
+    state.backlogChange -= fixed;
     state.money += fixed * STAGE3_PAY;
     state.earnedToday += fixed * STAGE3_PAY;
     state.s3.fixedByAgents += fixed;
@@ -693,7 +780,7 @@
     state.s3.carryRegrow += fixed * (state.debt / METER_MAX) * DEBT_REGROWTH;
     const created = Math.floor(state.s3.carryRegrow);
     state.s3.carryRegrow -= created;
-    state.backlog += created;
+    state.backlogChange += created;
     state.s3.bugsCreated += created;
     state.debt = clamp(state.debt + (team.debt - team.cleans) * share, 0, METER_MAX);
     state.s3.dayElapsed += seconds;
@@ -703,7 +790,7 @@
   function finishStage3Day(state, rand) {
     const team = teamPerDay(state);
     const hires = Math.floor(team.hires * workingShare(state));
-    if (hires) state.s3.agents[team.hiresSenior ? 'senior' : 'junior'] += hires;
+    if (hires) state.s3.agents[team.hireType] += hires;
     state.day++;
     state.earnedToday = 0;
     state.s3.dayElapsed = 0;
@@ -718,7 +805,7 @@
     const result = { days: 0, hires: 0, cleared: false };
     if (!isStage3(state) || blocked(state) || !state.s3.running) return result;
     let left = seconds;
-    while (left > 0 && state.backlog > 0) {
+    while (left > 0 && !backlogCleared(state)) {
       const step = Math.min(left, DAY_SECONDS - state.s3.dayElapsed);
       runPartOfDay(state, step);
       left -= step;
@@ -727,8 +814,8 @@
         result.days++;
       }
     }
-    if (state.backlog <= 0) {
-      state.backlog = 0;
+    if (backlogCleared(state)) {
+      state.backlogChange = -BACKLOG_START;
       state.s3.running = false;
       state.stageComplete = true;   // the backlog is clear: the game is won
       aiSays(state, 'cleared', rand);
@@ -739,13 +826,13 @@
 
   // Fix one bug yourself (the screen enforces HAND_FIX_SECONDS between taps).
   function fixByHand(state, rand) {
-    if (!isStage3(state) || blocked(state) || state.backlog <= 0) return { ok: false };
-    state.backlog--;
+    if (!isStage3(state) || blocked(state) || backlogCleared(state)) return { ok: false };
+    state.backlogChange--;
     state.money += HAND_FIX_PAY;
     state.s3.fixedByHand++;
     state.stats.fixed++;
     const result = { ok: true, cleared: false };
-    if (state.backlog <= 0) {
+    if (backlogCleared(state)) {
       state.stageComplete = true;
       state.s3.running = false;
       result.cleared = true;
@@ -782,15 +869,15 @@
       day: state.day,
       earned: state.earnedToday,
       line: pick(rand, Jokes.DAY_END),
-      backlogFrom: state.backlogAtDayStart, // the backlog this morning...
-      backlogTo: state.backlog,             // ...and now
+      changeFrom: state.changeAtDayStart,   // the backlog this morning (as a change)...
+      changeTo: state.backlogChange,        // ...and now
     };
 
     // Next morning.
     state.day++;
     state.minute = 0;
     state.earnedToday = 0;
-    state.backlogAtDayStart = state.backlog;
+    state.changeAtDayStart = state.backlogChange;
     if (isAIStage(state)) aiSays(state, 'morning', rand);
     state.coworkerHelpsToday = 0;
     state.aiAsksToday = 0;
@@ -813,10 +900,11 @@
 
   return {
     // tuning values the UI needs
-    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, AI_COMPUTER_COST, BACKLOG_START,
+    WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, AI_COMPUTER_COST, BACKLOG_START, BACKLOG_START_TEXT,
     SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, COWORKER_HELPS_PER_DAY, OUTAGE_MINUTES, SUB_AGENT_TIER,
     // state
     newGame, newGameAtStage2, newGameAtStage3, migrate, findBug, weekOf,
+    backlogLeft, backlogCleared, backlogDigits,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
@@ -829,6 +917,7 @@
     // stage 3
     DAY_SECONDS, STAGE3_PAY, HAND_FIX_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
     isStage3, startStage3, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
+    endlessById, endlessLevel, endlessCost, endlessBlocker, buyEndless,
     agentCost, hireAgent, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
   };
 });
