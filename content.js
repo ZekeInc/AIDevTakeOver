@@ -113,26 +113,20 @@
   // next tier of each track shows in the Shop. What a tier does is set in
   // economy.js (SPEED_CUT_PER_TIER and friends); names are computer parts.
   const AI_TRACKS = [
-    { id: 'speed', name: 'Speed', does: 'AI asks and fixes take less of your day.', tiers: [
+    { id: 'speed', name: 'Speed', neededForSubAgents: true, does: 'AI asks and fixes take less of your day.', tiers: [
       { name: 'Used graphics card from a crypto miner', cost: 130 },
       { name: 'Faster SSD', cost: 240 },
       { name: 'Liquid cooler', cost: 400 },
-      { name: 'Second graphics card', cost: 660 },
-      { name: 'Overclock everything', cost: 1060 },
     ] },
     { id: 'efficiency', name: 'Efficiency', does: 'More AI asks per day.', tiers: [
       { name: 'Undervolt the graphics card', cost: 110 },
       { name: 'Smaller model, same confidence', cost: 220 },
       { name: 'Cache the answers it gave last time', cost: 370 },
-      { name: 'Solar panel on the balcony', cost: 620 },
-      { name: 'Run it at night when power is cheap', cost: 970 },
     ] },
-    { id: 'accuracy', name: 'Accuracy', does: 'AI answers work more often and add less debt.', tiers: [
+    { id: 'accuracy', name: 'Accuracy', neededForSubAgents: true, does: 'AI answers work more often and add less debt.', tiers: [
       { name: 'Feed it the documentation', cost: 150 },
       { name: 'More RAM', cost: 260 },
       { name: 'Feed it your old bug fixes', cost: 440 },
-      { name: 'Bigger model', cost: 700 },
-      { name: '"Think step by step"', cost: 1100 },
     ] },
   ];
 
@@ -328,19 +322,19 @@
 
   // Branch order and names for the skill tree screen.
   const SKILL_BRANCHES = [
-    { id: 'throughput', name: 'Throughput', effectKey: 'fixMult', perSkill: 1.3,
-      firstCost: 500, costGrowth: 2.4, text: 'Bug fixers fix 30% more.' },
+    { id: 'throughput', name: 'Throughput', effectKey: 'fixMult', perSkill: 1.33,
+      firstCost: 500, costGrowth: 2.3, text: 'Bug fixers fix 33% more.' },
     { id: 'quality', name: 'Quality', effectKey: 'debtMult', perSkill: 0.75, extraEffect: { cleanMult: 1.5 },
-      firstCost: 800, costGrowth: 2.4, text: 'Bug fixers add 25% less tech debt; cleanup agents clean 50% more.',
+      firstCost: 800, costGrowth: 2.3, text: 'Bug fixers add 25% less tech debt; cleanup agents clean 50% more.',
       special: { 24: { effect: { debtMult: 0 }, text: 'Bug fixers add no tech debt at all.' } } },
-    { id: 'scale', name: 'Scale', effectKey: 'managerMult', perSkill: 1.3,
-      firstCost: 1000, costGrowth: 2.4, text: 'Hiring agents hire 30% more.',
+    { id: 'scale', name: 'Scale', effectKey: 'managerMult', perSkill: 1.33,
+      firstCost: 1000, costGrowth: 2.3, text: 'Hiring agents hire 33% more.',
       special: {
-        8: { effect: { managerMult: 1.3, managerRank: 1 }, text: 'Hiring agents hire Senior agents (and 30% more).' },
-        15: { effect: { managerMult: 1.3, managerRank: 2 }, text: 'Hiring agents hire 10x agents (and 30% more).' },
+        8: { effect: { managerMult: 1.33, managerRank: 1 }, text: 'Hiring agents hire Senior agents (and 33% more).' },
+        15: { effect: { managerMult: 1.33, managerRank: 2 }, text: 'Hiring agents hire 10x agents (and 33% more).' },
       } },
     { id: 'efficiency', name: 'Efficiency', effectKey: 'limitMult', perSkill: 3,
-      firstCost: 600, costGrowth: 2.4, text: 'Daily request limit ×3.' },
+      firstCost: 600, costGrowth: 2.3, text: 'Daily request limit ×3.' },
   ];
   const SKILLS = buildSkills(SKILL_BRANCHES);
 

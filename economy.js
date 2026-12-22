@@ -85,7 +85,7 @@
   const ASKS_PER_EFFICIENCY_TIER = 2;     // each Efficiency tier: this many more asks a day
   const ACCURACY_SUCCESS_PER_TIER = 4;    // each Accuracy tier: +this % on AI answers...
   const ACCURACY_DEBT_CUT_PER_TIER = 0.12; // ...and their debt × (1 − this)
-  const SUB_AGENT_TIER = 3;               // stage 2 goal: every track at this tier
+  const SUB_AGENT_TIER = 3;               // stage 2 goal: Speed and Accuracy at this tier (their last)
   const MOOD_CONFIDENT_TIERS = 3;         // AI mood by total tiers bought: confident from this...
   const MOOD_COCKY_TIERS = 7;             // ...cocky from this
 
@@ -313,6 +313,10 @@
       if (state.stage === 2) state.stageComplete = false;
     }
     if (!state.aiTiers) state.aiTiers = { speed: 0, efficiency: 0, accuracy: 0 };
+    // v3.1 cut the AI tracks to 3 tiers: older saves past that keep the top tier.
+    Content.AI_TRACKS.forEach((track) => {
+      state.aiTiers[track.id] = Math.min(state.aiTiers[track.id] || 0, track.tiers.length);
+    });
     if (!state.aiLine) state.aiLine = '';
     if (!state.stats.aiAsks) state.stats.aiAsks = 0;
     if (!state.classTier) state.classTier = 0;
@@ -595,10 +599,12 @@
     return { ok: true, tier, line: aiSays(state, 'upgrade', rand) };
   }
 
-  // Stage 2 goal: every track at SUB_AGENT_TIER. Progress counts tiers up to it.
-  const subAgentProgress = (state) => Content.AI_TRACKS.reduce(
+  // Stage 2 goal: the tracks marked neededForSubAgents (Speed and Accuracy) at
+  // SUB_AGENT_TIER. Efficiency is optional: it only gives more asks a day.
+  const neededTracks = () => Content.AI_TRACKS.filter((track) => track.neededForSubAgents);
+  const subAgentProgress = (state) => neededTracks().reduce(
     (sum, track) => sum + Math.min(SUB_AGENT_TIER, state.aiTiers[track.id]), 0);
-  const subAgentGoal = () => Content.AI_TRACKS.length * SUB_AGENT_TIER;
+  const subAgentGoal = () => neededTracks().length * SUB_AGENT_TIER;
   const canEnableSubAgents = (state) => state.stage === 2 && !blocked(state)
     && subAgentProgress(state) >= subAgentGoal();
 

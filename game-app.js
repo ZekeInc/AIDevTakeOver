@@ -570,7 +570,7 @@
   // ---------- Skill tree (all stages) ----------
   // One tree replaces the old Shop. Stage 1: Classes, Work faster and the AI
   // computer. Stage 2 adds the AI's Speed, Efficiency and Accuracy, and the
-  // Sub-agents node (tier 3 in all three). Stage 3 adds the big tree.
+  // Sub-agents node (tier 3 in Speed and Accuracy). Stage 3 shows only its big tree.
   // In stage 1 and 2 branches, only owned skills and the next one show; the
   // rest are "???" so they stay a surprise.
 
@@ -625,7 +625,7 @@
     else if (Economy.canEnableSubAgents(state)) status = 'buyable';
     const goal = skillNode('subagents', 'sub-agents', 'Sub-agents',
       'Your AI runs copies of itself. Starts stage 3 and opens the bigger tree.', 0, status,
-      'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed, Efficiency and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
+      'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
     return { title: 'Stage 2: your AI', branches, goal };
   }
 
@@ -684,11 +684,12 @@
       'needs ' + Economy.skillById(skill.needs).name);
   }
 
-  // The sections you can see, current stage first.
+  // The sections you can see, current stage first. In stage 3 the stage 1
+  // and 2 skills are gone from the tree: only the sub-agent tree is left.
   function skillSections() {
+    if (Economy.isStage3(state)) return [stage3Section()];
     const sections = [stage1Section()];
     if (state.stage >= 2) sections.unshift(stage2Section());
-    if (Economy.isStage3(state)) sections.unshift(stage3Section());
     return sections;
   }
 

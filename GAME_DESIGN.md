@@ -21,7 +21,7 @@ starting suggestion to keep, change or delete.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
 - **Length (v3.0):** stage 1 (Pre-AI) 5–10 min and stage 2 (AI) 5–10 min, about 15 min together. Stage 3 about
-  45 min if really efficient, about 90 min on average.
+  33 min if really efficient, about 78 min on average.
 - **One skill tree for the whole game (v3.0), bought with money.** It replaced the shops and works the same
   way they did. Stage 1: Classes and Work faster branches, and the Custom AI computer node (starts stage 2).
   Stage 2 adds Speed, Efficiency and Accuracy, and a **Sub-agents** node that needs tier 3 in each of the
@@ -178,7 +178,7 @@ a crypto miner, a liquid cooler, a second power supply.
 **Decided:**
 
 - Stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of the
-  backlog (9.2 quintillion bugs) in about 45 minutes if efficient, about 90 on average.
+  backlog (9.2 quintillion bugs) in about 33 minutes if efficient, about 78 on average.
 - **Hiring is a shop-like menu.** You buy a **number** of sub-agents of **various types**.
 - **Most types fix bugs.** The others are **code cleanup** sub-agents, which lower tech debt (this replaces
   code review as a duty).
@@ -215,22 +215,24 @@ Ideas *(proposed)*:
 **The skill tree (all stages)**
 
 **Decided (v3.0):** one skill tree replaces the shops in every stage. Skills cost money and do what the shop
-items did. Stage 2's **Sub-agents** node needs tier 3 in all three AI branches; buying it starts stage 3 and
+items did. Stage 2's **Sub-agents** node needs tier 3 in Speed and Accuracy; buying it starts stage 3 and
 opens the larger tree.
 
 Built as:
 
 - **Stage 1: by hand:** Classes (5, in order) and Work faster (Learn Ctrl+C → Dual monitors → Ad blocker →
   Headphones), and the **Custom AI computer** goal node.
-- **Stage 2: your AI:** Speed, Efficiency and Accuracy (5 tiers each, in order) and the **Sub-agents** goal node.
+- **Stage 2: your AI:** Speed, Efficiency and Accuracy (3 tiers each, in order; v3.1) and the **Sub-agents**
+  goal node, which needs Speed and Accuracy at tier 3. Efficiency is optional (more asks a day).
+- **In stage 3** the stage 1 and 2 skills leave the tree: only the stage 3 part shows (v3.1).
 - **Stage 3: sub-agents:** four branches of **24 skills** each, bought in order, plus **endless skills**
-  (no last level). Each skill costs 2.4× the one before it.
+  (no last level). Each skill costs 2.3× the one before it.
 
   | Branch | Each skill | At the end of the branch |
   |---|---|---|
-  | **Throughput** | Bug fixers fix 30% more | ×542; then the endless **Overclock** (fix ×2 a level, price ×9 a level) |
+  | **Throughput** | Bug fixers fix 33% more | ×939; then the endless **Overclock** (fix ×2 a level, price ×9 a level) |
   | **Quality** | 25% less tech debt added, cleanup 50% stronger | Skill 24: **no tech debt at all** |
-  | **Scale** | Hiring agents hire 30% more (skill 8: they hire Seniors; skill 15: 10x agents) | Then the endless **Exponential org chart** (hire ×2 a level, price ×9) |
+  | **Scale** | Hiring agents hire 33% more (skill 8: they hire Seniors; skill 15: 10x agents) | Then the endless **Exponential org chart** (hire ×2 a level, price ×9) |
   | **Efficiency** | Daily request limit ×3 | Limit ×282 billion: **trillions** of requests a day |
 
   Endless **Negotiate harder** (Scale, open from the start): each level halves hiring costs and costs 4×
@@ -256,9 +258,9 @@ stage 3.
 |---|---|---|---|---|
 | 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 5–10 min |
 | 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 5–10 min |
-| 3 | AI with sub-agents | Runs on its own | Hire sub-agents, buy skills, run the days. Clears the rest of the backlog | ~45 min efficient, ~90 on average |
+| 3 | AI with sub-agents | Runs on its own | Hire sub-agents, buy skills, run the days. Clears the rest of the backlog | ~33 min efficient, ~78 on average |
 
-About an hour if efficient, about 1 h 45 min on average, to clear all 9,223,372,036,854,775,807 bugs. Targets,
+About 45 minutes if efficient, about 1 h 30 min on average, to clear all 9,223,372,036,854,775,807 bugs. Targets,
 to be adjusted after testing.
 
 ### Stage 1: Dev Search
