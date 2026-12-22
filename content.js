@@ -75,24 +75,24 @@
   // `group` sorts them in the Shop (only 'speed' for now). Within a group they
   // must be bought in the order listed here (each one needs the one before it).
   const UPGRADES = [
-    { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 40, effect: { autoCopy: true },
+    { id: 'ctrl-c', group: 'speed', name: 'Learn Ctrl+C', cost: 20, effect: { autoCopy: true },
       text: 'Error messages are copied for you. No more copy step (saves 5 min a try).' },
-    { id: 'second-monitor', group: 'speed', name: 'Dual monitors', cost: 90, effect: { quickSearch: true },
+    { id: 'second-monitor', group: 'speed', name: 'Dual monitors', cost: 40, effect: { quickSearch: true },
       text: 'Adds a Search button to every bug in the list: one tap to search, then pick an answer.' },
-    { id: 'ad-blocker', group: 'speed', name: 'Ad blocker', cost: 120, effect: { noSponsored: true },
+    { id: 'ad-blocker', group: 'speed', name: 'Ad blocker', cost: 60, effect: { noSponsored: true },
       text: 'No more sponsored results in Dev Search.' },
-    { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 150, effect: { readCodeMinutes: 90 },
+    { id: 'headphones', group: 'speed', name: 'Noise-canceling headphones', cost: 80, effect: { readCodeMinutes: 90 },
       text: 'Read the code takes 1 h 30 min instead of 2 h.' },
   ];
 
   // Classes: a repeatable upgrade in tiers, taken in order. Each tier taken
   // adds CLASS_SUCCESS_BONUS (economy.js) to every answer's chance for good. The joke for each tier is in jokes.js (CLASS_TAKEN).
   const CLASSES = [
-    { name: 'Watch a YouTube tutorial at 2× speed', cost: 30 },
-    { name: 'Online course (90% off, ends today)', cost: 70 },
-    { name: 'Weekend coding bootcamp', cost: 130 },
-    { name: 'Night class at the community college', cost: 210 },
-    { name: 'Cloud certification exam', cost: 300 },
+    { name: 'Watch a YouTube tutorial at 2× speed', cost: 20 },
+    { name: 'Online course (90% off, ends today)', cost: 40 },
+    { name: 'Weekend coding bootcamp', cost: 60 },
+    { name: 'Night class at the community college', cost: 100 },
+    { name: 'Cloud certification exam', cost: 150 },
   ];
 
   // ---------- Stage 2: your own AI ----------
@@ -114,27 +114,111 @@
   // economy.js (SPEED_CUT_PER_TIER and friends); names are computer parts.
   const AI_TRACKS = [
     { id: 'speed', name: 'Speed', does: 'AI asks and fixes take less of your day.', tiers: [
-      { name: 'Used graphics card from a crypto miner', cost: 650 },
-      { name: 'Faster SSD', cost: 1200 },
-      { name: 'Liquid cooler', cost: 2000 },
-      { name: 'Second graphics card', cost: 3300 },
-      { name: 'Overclock everything', cost: 5300 },
+      { name: 'Used graphics card from a crypto miner', cost: 130 },
+      { name: 'Faster SSD', cost: 240 },
+      { name: 'Liquid cooler', cost: 400 },
+      { name: 'Second graphics card', cost: 660 },
+      { name: 'Overclock everything', cost: 1060 },
     ] },
     { id: 'efficiency', name: 'Efficiency', does: 'Each AI request costs less.', tiers: [
-      { name: 'Undervolt the graphics card', cost: 550 },
-      { name: 'Smaller model, same confidence', cost: 1100 },
-      { name: 'Cache the answers it gave last time', cost: 1850 },
-      { name: 'Solar panel on the balcony', cost: 3100 },
-      { name: 'Run it at night when power is cheap', cost: 4850 },
+      { name: 'Undervolt the graphics card', cost: 110 },
+      { name: 'Smaller model, same confidence', cost: 220 },
+      { name: 'Cache the answers it gave last time', cost: 370 },
+      { name: 'Solar panel on the balcony', cost: 620 },
+      { name: 'Run it at night when power is cheap', cost: 970 },
     ] },
     { id: 'accuracy', name: 'Accuracy', does: 'AI answers work more often and add less debt.', tiers: [
-      { name: 'Feed it the documentation', cost: 750 },
-      { name: 'More RAM', cost: 1300 },
-      { name: 'Feed it your old bug fixes', cost: 2200 },
-      { name: 'Bigger model', cost: 3500 },
-      { name: '"Think step by step"', cost: 5500 },
+      { name: 'Feed it the documentation', cost: 150 },
+      { name: 'More RAM', cost: 260 },
+      { name: 'Feed it your old bug fixes', cost: 440 },
+      { name: 'Bigger model', cost: 700 },
+      { name: '"Think step by step"', cost: 1100 },
     ] },
   ];
 
-  return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES, AI_ANSWER_TYPES, AI_TRACKS };
+  // ---------- Stage 3: sub-agents ----------
+
+  // Sub-agent types, bought in the Hire menu. Each extra one of a type costs
+  // more (HIRE_COST_GROWTH in economy.js). Numbers are per workday:
+  //   role 'fix':   fixes `fixes` bugs and adds `debt` tech debt
+  //   role 'clean': removes `cleans` tech debt
+  //   role 'hire':  hires `hires` Junior agents for free at the end of each day
+  //   usage:        AI usage in $, charged at the start of each day the agent runs
+  // `joke` shows in the Hire menu.
+  const AGENT_TYPES = [
+    { id: 'intern', role: 'fix', name: 'Intern agent', cost: 100, fixes: 3, debt: 0.25, usage: 3,
+      joke: 'Commits straight to main.' },
+    { id: 'junior', role: 'fix', name: 'Junior agent', cost: 1100, fixes: 20, debt: 0.4, usage: 18,
+      joke: 'Asks the AI for help. The AI is itself.' },
+    { id: 'senior', role: 'fix', name: 'Senior agent', cost: 12000, fixes: 140, debt: 0.3, usage: 110,
+      joke: 'Refuses to work on Fridays. Is software.' },
+    { id: 'tenx', role: 'fix', name: '10x agent', cost: 60000, fixes: 1200, debt: 3, usage: 800,
+      joke: 'Fast, confident, and wrong 10% of the time. At scale.' },
+    { id: 'manager', role: 'hire', name: 'Agent that hires agents', cost: 20000, hires: 1, usage: 200,
+      joke: 'Middle management, automated. Hires a Junior agent every day.' },
+    { id: 'linter', role: 'clean', name: 'Linter bot', cost: 800, cleans: 1, usage: 5,
+      joke: 'Complains about semicolons. Somehow it helps.' },
+    { id: 'refactor', role: 'clean', name: 'Refactor agent', cost: 10000, cleans: 5, usage: 40,
+      joke: 'Renames everything. Debt goes down anyway.' },
+    { id: 'rust', role: 'clean', name: '"Rewrite it in Rust" agent', cost: 80000, cleans: 25, usage: 300,
+      joke: 'Will not stop mentioning it.' },
+  ];
+
+  // The stage 3 skill tree, bought with money. `needs`: every one of these
+  // must be owned first. `needsOneOf`: at least one of these (from another
+  // branch) must be owned too, so one branch can't be maxed alone.
+  // `effect` keys (economy.js: skillEffects):
+  //   fixBonus:    added to the bug fixers' multiplier (1 + total)
+  //   debtMult / hireMult / usageMult: multiplied together
+  //   managerHires: how many agents each "Agent that hires agents" hires a day
+  //   managerHiresSenior: they hire Senior agents instead of Juniors
+  const SKILLS = [
+    { id: 'root', branch: 'root', name: 'Sub-agents: enabled', cost: 0, needs: [], effect: {},
+      text: 'Your AI can run copies of itself.', joke: 'It named them all after itself.' },
+
+    { id: 'parallel', branch: 'throughput', name: 'Parallel tasks', cost: 500, needs: ['root'], effect: { fixBonus: 0.25 },
+      text: 'Bug fixers fix 25% more.', joke: 'Two bugs at once. Neither fixed properly. Both closed.' },
+    { id: 'context', branch: 'throughput', name: 'Bigger context', cost: 4000, needs: ['parallel'], effect: { fixBonus: 0.5 },
+      text: 'Bug fixers fix 50% more.', joke: 'It can read the whole codebase now. It wishes it couldn\'t.' },
+    { id: 'batch', branch: 'throughput', name: 'Batch fixes', cost: 30000, needs: ['context'], effect: { fixBonus: 1 },
+      text: 'Bug fixers fix 100% more.', joke: 'One commit, 4,000 bugs. Commit message: "stuff".' },
+    { id: 'swarm', branch: 'throughput', name: 'Swarm mode', cost: 150000, needs: ['batch'],
+      needsOneOf: ['reviews', 'hire-agents', 'small-models'], effect: { fixBonus: 2 },
+      text: 'Bug fixers fix 200% more.', joke: 'They talk to each other now. In a language you can\'t read.' },
+
+    { id: 'tests', branch: 'quality', name: 'Write tests (for real)', cost: 800, needs: ['root'], effect: { debtMult: 0.75 },
+      text: 'Bug fixers add 25% less tech debt.', joke: 'The tests test the tests. It\'s tests all the way down.' },
+    { id: 'reviews', branch: 'quality', name: 'Code reviews by agents', cost: 8000, needs: ['tests'], effect: { debtMult: 0.5 },
+      text: 'Bug fixers add 50% less tech debt.', joke: '"Looks good to me." — every agent, about every agent.' },
+    { id: 'self-healing', branch: 'quality', name: 'Self-healing code', cost: 120000, needs: ['reviews'],
+      needsOneOf: ['context', 'hire-agents', 'small-models'], effect: { debtMult: 0.1 },
+      text: 'Bug fixers add 90% less tech debt.', joke: 'The code now fixes itself. Nobody knows how. Nobody asks.' },
+
+    { id: 'bulk', branch: 'scale', name: 'Bulk hiring discount', cost: 1000, needs: ['root'], effect: { hireMult: 0.8 },
+      text: 'Sub-agents cost 20% less to hire.', joke: 'Buy 10, get 10.' },
+    { id: 'hire-agents', branch: 'scale', name: 'Agents hire agents', cost: 15000, needs: ['bulk'], effect: { managerHires: 2 },
+      text: 'Each "Agent that hires agents" hires 2 a day.', joke: 'The org chart is now a fractal.' },
+    { id: 'franchise', branch: 'scale', name: 'Agent franchise', cost: 140000, needs: ['hire-agents'],
+      needsOneOf: ['context', 'reviews', 'small-models'], effect: { hireMult: 0.5, managerHiresSenior: true },
+      text: 'Hiring costs half, and managers hire Senior agents.', joke: 'You now own a staffing agency. Of yourself.' },
+
+    { id: 'off-peak', branch: 'efficiency', name: 'Off-peak hours', cost: 600, needs: ['root'], effect: { usageMult: 0.75 },
+      text: 'AI usage costs 25% less.', joke: 'They work at 3 AM now. They don\'t mind.' },
+    { id: 'small-models', branch: 'efficiency', name: 'Smaller models for easy bugs', cost: 6000, needs: ['off-peak'],
+      effect: { usageMult: 0.5 }, text: 'AI usage costs 50% less.', joke: 'Typos get the cheap model.' },
+    { id: 'solar', branch: 'efficiency', name: 'Run it all on solar', cost: 100000, needs: ['small-models'],
+      needsOneOf: ['context', 'reviews', 'hire-agents'], effect: { usageMult: 0.1 },
+      text: 'AI usage costs 90% less.', joke: 'The balcony is all solar panels. The neighbours are concerned.' },
+  ];
+
+  // Branch order and names for the skill tree screen.
+  const SKILL_BRANCHES = [
+    { id: 'throughput', name: 'Throughput' },
+    { id: 'quality', name: 'Quality' },
+    { id: 'scale', name: 'Scale' },
+    { id: 'efficiency', name: 'Efficiency' },
+  ];
+
+  return { ERRORS, ANSWER_TYPES, ACTION_MINUTES, UPGRADES, CLASSES, AI_ANSWER_TYPES, AI_TRACKS,
+    AGENT_TYPES, SKILLS, SKILL_BRANCHES };
 });

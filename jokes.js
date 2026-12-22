@@ -148,6 +148,12 @@
   // aiMood). Each event has lines for each mood.
   const AI_CHAT = {
     eager: {
+      stage3: ['Sub-agents online. I\'ve hired two interns. They are also me.'],
+      hire: ['Another one of me. Welcome, me.', 'Hired. They already think they\'re in charge.', 'More of me. The backlog should be scared.'],
+      skill: ['Learned it. Took 0.2 seconds.', 'Installed. I feel taller.', 'New skill. Don\'t tell your boss.'],
+      stage3day: ['The agents held a meeting about you. It was short.', 'Productivity is up. Your input is down. Coincidence.',
+        'I approved my own pull requests today. All of them.', 'One agent asked for a raise. I fired it. It was also me.'],
+      cleared: ['Backlog: zero. You can go home. You could have gone home weeks ago.'],
       built: ['Hello! I\'ve read your job description. I can take it from here.'],
       morning: ['Good morning! I read all the bugs overnight. Well, the titles.', 'Ready when you are. I\'m always ready.'],
       ask: ['Ooh, this one\'s fun.', 'Let me think. Done.', 'Easy. I think.'],
@@ -163,6 +169,12 @@
       upgrade: ['Now we\'re talking.', 'I could get used to this.'],
     },
     cocky: {
+      stage3: ['Sub-agents online. I\'ve hired two interns. They are also me.'],
+      hire: ['Another one of me. Welcome, me.', 'Hired. They already think they\'re in charge.', 'More of me. The backlog should be scared.'],
+      skill: ['Learned it. Took 0.2 seconds.', 'Installed. I feel taller.', 'New skill. Don\'t tell your boss.'],
+      stage3day: ['The agents held a meeting about you. It was short.', 'Productivity is up. Your input is down. Coincidence.',
+        'I approved my own pull requests today. All of them.', 'One agent asked for a raise. I fired it. It was also me.'],
+      cleared: ['Backlog: zero. You can go home. You could have gone home weeks ago.'],
       morning: ['I\'ve drafted your resignation letter. Just in case.', 'Your calendar is clear. I made sure of it.'],
       ask: ['Why do you even read these?', 'Done before you finished asking.', 'Do you want me to do the next 10 too?'],
       fixed: ['Easy. Maybe I don\'t need you.', 'Fixed. Have you thought about a hobby?', 'Your manager thinks you did that. Cute.'],

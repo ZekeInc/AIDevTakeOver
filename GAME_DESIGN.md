@@ -3,7 +3,7 @@
 A satirical incremental web game. You are a new developer with no coding knowledge, working towards
 fully automating your own job with AI before anyone notices.
 
-Status: stages 1 (Pre-AI) and 2 (AI) built, v2.0. Started 2026-12-17.
+Status: all three stages built, v3.0. Started 2026-12-17.
 
 Repository: https://github.com/ZekeInc/AIDevTakeOver
 
@@ -20,10 +20,12 @@ starting suggestion to keep, change or delete.
   bug fixing at a massive rate the further you get, and clears the rest of the backlog.
 - **Tone:** office satire.
 - **Pace:** starts active, ends idle.
-- **Length:** about an hour of actual playing time: Pre-AI 10–15 min, AI about 30 min, AI with sub-agents
-  about 15 min. (Shortened after playtesting v1.0: the stage 1 loop got boring.)
-- **Shop:** upgrades, and **classes**: a repeatable upgrade in tiers. Each class taken raises the success
-  rate.
+- **Length (v3.0):** stage 1 (Pre-AI) 5–10 min and stage 2 (AI) 5–10 min, about 15 min together. Stage 3 about
+  45 min if really efficient. Average around 60–75 min.
+- **One skill tree for the whole game (v3.0), bought with money.** It replaced the shops and works the same
+  way they did. Stage 1: Classes and Work faster branches, and the Custom AI computer node (starts stage 2).
+  Stage 2 adds Speed, Efficiency and Accuracy, and a **Sub-agents** node that needs tier 3 in each of the
+  three. That node starts stage 3 and opens the larger tree.
 - **Three stages:**
   1. **Pre-AI:** no AI. You use **Dev Search** (a Google-style search) to find answers. Tech debt runs high.
      Ends when you can afford to build a **custom AI computer**.
@@ -110,7 +112,7 @@ The fast answers are the risky ones, so time pressure pushes you towards tech de
 ## Money
 
 **Decided (v2.2):** there are **no daily, weekly or monthly expenses**. Money is only spent on what you buy
-(Shop, AI tiers, sub-agents) and on **AI usage, charged at the moment you use it**. If you can't afford an
+(skills and sub-agents) and on **AI usage, charged at the moment you use it**. If you can't afford an
 ask, you go back to the manual way: Dev Search. Money never goes below $0.
 
 ## No losing
@@ -144,7 +146,7 @@ on events and delivers most of the jokes. Its attitude changes as it takes over:
 - **Dev Search stays** as a cheaper fallback.
 - **No duties in stage 2:** bugs only. Duties wait for stage 3.
 - The AI has a **small chat line** on screen that comments on what happens and gets cockier as it's upgraded.
-- **Stage 1's Shop carries over** (classes and office upgrades), with new AI upgrades added.
+- **Stage 1's skills carry over** (classes and Work faster), and the skill tree grows the AI branches.
 
 Ideas *(proposed)*:
 
@@ -173,7 +175,7 @@ a crypto miner, a liquid cooler, a second power supply.
 **Decided:**
 
 - Stage 3 speeds up bug completion at a massive rate the further you get, and clears the rest of the
-  100,000-bug backlog in about 15 minutes.
+  100,000-bug backlog in about 45 minutes if efficient.
 - **Hiring is a shop-like menu.** You buy a **number** of sub-agents of **various types**.
 - **Most types fix bugs.** The others are **code cleanup** sub-agents, which lower tech debt (this replaces
   code review as a duty).
@@ -202,31 +204,32 @@ Ideas *(proposed)*:
 - **The balance:** bug fixers add tech debt, and tech debt adds bugs, so a run with no cleanup agents clears
   the backlog slower. It never stops it, since you can't lose.
 
-**Stage 3: skill tree**
+**The skill tree (all stages)**
 
-**Decided:** stage 3 has a skill tree, and its skills are bought with **money**.
+**Decided (v3.0):** one skill tree replaces the shops in every stage. Skills cost money and do what the shop
+items did. Stage 2's **Sub-agents** node needs tier 3 in all three AI branches; buying it starts stage 3 and
+opens the larger tree.
 
-Ideas *(proposed)*:
+Built as:
 
-- It replaces the Shop for stage 3: the Hire menu is where you buy sub-agents, the skill tree is where you
-  make them better. Stage 1 and 2 upgrades stay owned.
-- **Four branches**, starting from one root skill ("Sub-agents: enabled", free):
+- **Stage 1: by hand:** Classes (5, in order) and Work faster (Learn Ctrl+C → Dual monitors → Ad blocker →
+  Headphones), and the **Custom AI computer** goal node.
+- **Stage 2: your AI:** Speed, Efficiency and Accuracy (5 tiers each, in order) and the **Sub-agents** goal node.
+- **Stage 3: sub-agents:** four branches:
 
   | Branch | Skills (in order) | Effect |
   |---|---|---|
   | **Throughput** | Parallel tasks → Bigger context → Batch fixes → Swarm mode | Bug fixers fix more a day |
   | **Quality** | Write tests (for real) → Code reviews by agents → Self-healing code | Bug fixers add less tech debt |
-  | **Scale** | Bulk hiring discount → Agents hire agents → Agent franchise | Sub-agents cost less; the "Agent that hires agents" grows faster |
-  | **Efficiency** | Off-peak hours → Smaller models for easy bugs → Run it all on solar | AI usage costs less when you run a day |
+  | **Scale** | Bulk hiring discount → Agents hire agents → Agent franchise | Sub-agents cost less; the "Agent that hires agents" hires more, then Seniors |
+  | **Efficiency** | Off-peak hours → Smaller models for easy bugs → Run it all on solar | AI usage costs less |
 
-- **Unlocking:** a skill needs the one before it in its branch. The last skill in each branch needs one
-  skill from another branch, so you can't max one branch and ignore the rest.
-- **Costs** grow fast down each branch (like the AI tiers), so the order you pick changes how fast the
-  backlog drops.
-- **Screen:** a simple list of branches, each showing its skills as boxes joined by lines: owned (filled),
-  buyable (outlined, with its price), locked (greyed out). Minimal graphics, like the rest of the game.
-- **Jokes:** each skill has a line, e.g. Self-healing code: "The code now fixes itself. Nobody knows how. Nobody
-  asks."
+- **Unlocking:** each skill needs the one before it. The last skill in each stage 3 branch also needs one
+  skill from another branch.
+- **Seeing ahead:** in stage 1 and 2 branches only owned skills and the next one show; the rest are "???"
+  (as the shops did). Stage 3's branches show every skill, with what each locked one needs.
+- **Screen:** the current stage's part at the top, earlier stages below. Skills are boxes on a line: filled
+  dot = owned, outlined = buyable, greyed = locked or hidden.
 
 ## Duties
 
@@ -239,11 +242,11 @@ stage 3.
 
 | Stage | Name | How the clock moves | How it plays | Time *(proposed)* |
 |---|---|---|---|---|
-| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 10–15 min |
-| 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 30 min |
-| 3 | AI with sub-agents | Runs on its own | Set up sub-agents, run the day(s). Clears the rest of the backlog | 15 min |
+| 1 | Pre-AI | Your actions | Fix bugs with Dev Search. Ends when you can afford to build a custom AI computer | 5–10 min |
+| 2 | AI | Your actions | Use the AI you built, upgrade its speed, efficiency and accuracy. Ends when it can use sub-agents | 5–10 min |
+| 3 | AI with sub-agents | Runs on its own | Hire sub-agents, buy skills, run the days. Clears the rest of the backlog | ~45 min efficient, longer on average |
 
-About an hour in total to clear all 100,000 bugs. These are starting targets, to be adjusted after testing.
+About an hour if efficient, 60–75 minutes on average, to clear all 100,000 bugs. Targets, to be adjusted after testing.
 
 ### Stage 1: Dev Search
 
@@ -354,7 +357,7 @@ Portrait phone first:
 1. Top: money, the backlog bar
 2. Middle: your monitor, which is the big tap target; the AI's chat and events show here
 3. Meter: tech debt
-4. Bottom: Read the code / Shop / End day (stage 3: Hire and Run day)
+4. Bottom: Read the code / Skill tree / End day (stage 3: Hire / Skill tree / Run)
 
 ## Coding standards
 
@@ -386,7 +389,7 @@ Taken from `CLAUDE.md` in [Memory Games](https://github.com/ZekeInc/MemoryGames)
 
 - **Time away:** the sister apps pause in the background. This game saves a timestamp and works out
   offline earnings on return.
-- **Scrolling:** the page still shouldn't scroll, but the shop list will need to scroll inside its panel.
+- **Scrolling:** the page still shouldn't scroll; the work area and pop-ups scroll inside.
 - **Manifest `id`:** `/AIDevTakeOver/` if hosted on GitHub Pages. Never change it once people have installed the app.
 - **Versions:** "major = new game added" doesn't fit a single game. Suggest major = new stage (1.0 = Pre-AI, 2.0 = AI, 3.0 = sub-agents).
 - **Shared storage:** if hosted on `zekeinc.github.io`, it shares storage with the sister apps. Prefix

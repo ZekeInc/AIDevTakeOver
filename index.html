@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <main>
@@ -97,15 +97,25 @@
         <div id="answers" class="answers"></div>
       </div>
 
+      <!-- Stage 3: the command center. Filled by game-app.js. -->
+      <div id="s3-view" class="s3-view" hidden>
+        <div class="s3-stats" id="s3-stats"></div>
+        <button id="hand-btn" class="hand-btn"><span class="hand-fill"></span><span class="hand-label" id="hand-label"></span></button>
+        <h3 class="s3-head">Your team</h3>
+        <ul class="s3-team" id="s3-team"></ul>
+      </div>
+
       <div id="complete-view" class="complete-view" hidden></div>
     </section>
 
     <p class="message" id="message" role="status"></p>
 
     <div class="actions">
-      <button id="read-code"><span>Read the code</span><small id="read-code-note"></small></button>
-      <button id="shop-open" aria-expanded="false" aria-controls="shop-modal"><span>Shop</span><small id="shop-note"></small></button>
-      <button id="end-day"><span>End day</span><small id="end-day-note"></small></button>
+      <!-- The middle button is the Skill tree in every stage; stage 3 swaps the others for Hire and
+           Run / Pause (labels set by game-app.js). -->
+      <button id="read-code"><span id="read-code-label">Read the code</span><small id="read-code-note"></small></button>
+      <button id="shop-open" aria-expanded="false" aria-controls="skills-modal"><span id="shop-label">Skill tree</span><small id="shop-note"></small></button>
+      <button id="end-day"><span id="end-day-label">End day</span><small id="end-day-note"></small></button>
     </div>
   </main>
 
@@ -126,31 +136,47 @@
       <p><b>Tech debt</b> lowers every answer's chance of working and brings extra bugs each morning (they
         pay half). At 100%, production goes down and costs you an hour. <b>Read the code</b> lowers it.</p>
       <p><b>Ask a coworker</b> works almost every time, but they only help twice a day.</p>
-      <p><b>Shop:</b> upgrades to work faster, and <b>classes</b>: each one you take makes every answer more
-        likely to work.</p>
+      <p><b>Skill tree:</b> buy skills with money. <b>Classes</b> make every answer more likely to work;
+        <b>Work faster</b> skills save time. Each branch is bought in order.</p>
       <p>You can't lose. Playing badly just makes it take longer.</p>
       <p><b>The goal:</b> clear the backlog of 100,000 bugs. Every fix clears one; tech debt adds more. You
         won't manage it by hand. That's what the AI is for.</p>
-      <p><b>Stage 1 goal:</b> save up and build a custom AI computer (in the Shop).</p>
+      <p><b>Stage 1 goal:</b> save up and build a custom AI computer (in the Skill tree).</p>
       <p><b>Stage 2, your AI:</b> on a bug, tap <b>Ask the AI</b> for one answer, or ask again for
         another. Each ask costs time and is paid when you ask. Without the money, use Dev Search. Upgrade
-        its Speed, Efficiency and Accuracy in the Shop. Get all three to tier 3 to unlock sub-agents.</p>
+        its Speed, Efficiency and Accuracy in the Skill tree. Get all three to tier 3 to unlock the
+        Sub-agents skill.</p>
+      <p><b>Stage 3, sub-agents:</b> tap <b>Run</b> and the workdays run on their own. Each morning the team's
+        AI usage is charged; if you can't pay it all, only part of the team works. <b>Hire</b> more sub-agents
+        (bug fixers, code cleanup, and agents that hire agents) and buy skills in the bigger <b>Skill tree</b>. Short
+        on money? <b>Fix a bug by hand</b>. Clear the backlog to win.</p>
       <div class="modal-buttons">
         <button id="restart" class="secondary">Start over</button>
         <button id="help-close">Got it</button>
       </div>
       <!-- TEMPORARY, for testing: delete this button and its code in game-app.js before release. -->
       <button id="start-stage2" class="secondary test-tool">Testing: start at stage 2</button>
+      <button id="start-stage3" class="secondary test-tool">Testing: start at stage 3</button>
     </div>
   </div>
 
-  <!-- Shop: the AI computer and office upgrades. Items filled by game-app.js. -->
-  <div class="modal" id="shop-modal" hidden>
-    <div class="rules" role="dialog" aria-modal="true" aria-labelledby="shop-title">
-      <h2 id="shop-title">Shop</h2>
-      <p class="shop-money" id="shop-money"></p>
-      <div id="shop-items" class="shop-items"></div>
-      <button id="shop-close">Close</button>
+  <!-- Stage 3: Hire menu. Items filled by game-app.js. -->
+  <div class="modal" id="hire-modal" hidden>
+    <div class="rules" role="dialog" aria-modal="true" aria-labelledby="hire-title" tabindex="-1">
+      <h2 id="hire-title">Hire sub-agents</h2>
+      <p class="shop-money" id="hire-money"></p>
+      <div id="hire-items" class="shop-items"></div>
+      <button id="hire-close">Close</button>
+    </div>
+  </div>
+
+  <!-- The skill tree (all stages; replaces the old Shop). Filled by game-app.js. -->
+  <div class="modal" id="skills-modal" hidden>
+    <div class="rules" role="dialog" aria-modal="true" aria-labelledby="skills-title" tabindex="-1">
+      <h2 id="skills-title">Skill tree</h2>
+      <p class="shop-money" id="skills-money"></p>
+      <div id="skill-tree" class="skill-tree"></div>
+      <button id="skills-close">Close</button>
     </div>
   </div>
 
@@ -164,12 +190,12 @@
     </div>
   </div>
 
-  <script src="theme.js?v=7"></script>
-  <script src="ui.js?v=7"></script>
-  <script src="content.js?v=7"></script>
-  <script src="jokes.js?v=7"></script>
-  <script src="economy.js?v=7"></script>
-  <script src="game-app.js?v=7"></script>
+  <script src="theme.js?v=8"></script>
+  <script src="ui.js?v=8"></script>
+  <script src="content.js?v=8"></script>
+  <script src="jokes.js?v=8"></script>
+  <script src="economy.js?v=8"></script>
+  <script src="game-app.js?v=8"></script>
   <script>
     // Offline support once installed (needs https or localhost).
     if ('serviceWorker' in navigator) {

@@ -8,21 +8,21 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** stage 1, **Pre-AI** (Dev Search), and stage 2, **AI** (v2.0). Stage 3 (AI with
-sub-agents) is designed in `GAME_DESIGN.md` but not built yet.
+**Built so far:** all three stages (v3.0): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `index.html` | All markup: top bar, status bars, work area (bug list / one bug / stage complete), actions, pop-ups (How to play, Shop, and one shared event pop-up) |
+| `index.html` | All markup: top bar, status bars, work area (bug list / one bug / stage complete), actions, pop-ups (How to play, Skill tree, Hire, and one shared event pop-up); stage 3's command center |
 | `style.css` | All styles. Theme colours are CSS variables on `:root` (light) and `:root[data-theme="dark"]`, as in the sister apps |
 | `theme.js` | Light/dark toggle, copied from Memory Games. Dark is the default; an inline script in `<head>` applies it before the page draws |
 | `ui.js` | Page helpers adapted from Memory Games' `modes.js`: `--app-h` screen fitting, `UI.popup`, `UI.message`, `UI.buzz`, `UI.VERSION` |
-| `content.js` | Game data (`Content`): real error messages, Dev Search answer types, action times, office upgrades, classes; stage 2's AI answer types and AI upgrade tracks |
+| `content.js` | Game data (`Content`): real error messages, Dev Search answer types, action times, Work faster upgrades, classes; stage 2's AI answer types and AI tracks; stage 3's sub-agent types, skills and skill branches |
 | `jokes.js` | Every joke and flavour line (`Jokes`), grouped by where it shows. Add a line of text to add a joke |
-| `economy.js` | All game rules (`Economy`) for stages 1 and 2, and their tuning numbers. No DOM |
-| `game-app.js` | The screen: draws the state, handles taps, runs pop-ups, saves |
+| `economy.js` | All game rules (`Economy`) for all three stages, and their tuning numbers. No DOM |
+| `game-app.js` | The screen: draws the state, handles taps, runs pop-ups, the skill tree, the Hire menu, stage 3's clock (a 250 ms interval calling `Economy.tick`), saves |
 | `sw.js` | Service worker: offline cache, network-first (cached copy if the network takes over 3 s) |
 | `manifest.webmanifest`, `icons/` | Home-screen install. `icon.svg` is the source; PNGs are rendered with `rsvg-convert` (the maskable and Apple icons have the art scaled to 78% on the background colour) |
 | `GAME_DESIGN.md` | The game design: decided items and *(proposed)* ideas |
@@ -38,8 +38,9 @@ testing. `economy.js` gets the other two with `require()` in Node and from `wind
   or the save is ignored: bump `SAVE_VERSION` if the state's shape changes in a way old saves can't load.
   For added fields, prefer `Economy.migrate(state)` (run on every load), which fills in anything an older
   save is missing. v1.x saves that had finished stage 1 carry on in stage 2.
-- **`state.stage`:** 1 = Pre-AI, 2 = AI. `stageComplete` means the current stage's goal is done and the
-  game is waiting for the next version (stage 2's end screen).
+- **`state.stage`:** 1 = Pre-AI, 2 = AI, 3 = sub-agents (`state.s3` holds stage 3's agents, skills and
+  clock). `stageComplete` is set only when stage 3 clears the backlog: the ending. v2.x saves that had
+  finished stage 2 carry on into stage 3 (`migrate`).
 - **Rules** are functions in `economy.js` that take the state, change it in place and return a result
   for the UI (`{ ok, reason, … }`; `reason: 'time'` = doesn't fit in today's time). Random choices take a
   `rand` function (default `Math.random`) so tests can replay a game.
@@ -87,20 +88,20 @@ All numbers are placeholders, named constants at the top of `economy.js` and in 
   to the backlog, and debt drops to 70.
 - **No losing (v2.2):** suspicion, reviews, getting fired and going broke were removed. Old saves'
   leftover fields are deleted in `migrate`.
-- **No expenses (v2.2):** no daily bills. Money is only spent on the Shop and on AI usage, paid per ask.
+- **No expenses (v2.2):** no daily bills. Money is only spent on skills, sub-agents and AI usage.
   Money never goes below $0 (an old save might start below it).
-- **Shop** (`content.js`):
-  - **Classes** (`CLASSES`): 5 tiers, taken in order ($30–$300). Each one: +5% chance on every answer
+- **Skill tree, stage 1 part** (`content.js`; drawn by `stage1Section` in `game-app.js`):
+  - **Classes** (`CLASSES`): 5, taken in order ($20–$150). Each one: +5% chance on every answer
     for good (`CLASS_SUCCESS_BONUS` in `economy.js`).
-  - **Work faster** upgrades (`UPGRADES`, `group: 'speed'`), bought once, in the order listed
-    (`Economy.upgradeNeeded`). Like classes, the Shop shows only the next one (`Economy.nextUpgrade`):
-    Learn Ctrl+C → Dual monitors → Ad blocker → Headphones.
-- **Goal:** build the custom AI computer ($2,300) in the Shop. That ends stage 1.
+  - **Work faster** (`UPGRADES`, `group: 'speed'`), bought in order (`Economy.upgradeNeeded`):
+    Learn Ctrl+C → Dual monitors → Ad blocker → Headphones ($20–$80).
+  - Only owned skills and the next one show; later ones are "???".
+- **Goal:** the **Custom AI computer** node ($1,500). Buying it starts stage 2.
 
 ## Stage 2 rules (`economy.js`, "Stage 2" sections)
 
 Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything from stage 1 still works
-(bugs, Dev Search, Read the code, the Shop).
+(bugs, Dev Search, Read the code, the skill tree).
 
 - **Ask the AI** on a bug (`askAI`): `AI_ASK_MINUTES` (10) and `AI_ASK_COST` ($12), **paid when you ask**
   (`stats.aiSpent` totals it). Without the money (`canAffordAsk`), the button is disabled and the bug
@@ -109,21 +110,49 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   replaces it. Tap the answer to use it (`useAIAnswer`); it works like a Dev Search answer (same
   `applyAnswer`). With Dual monitors, the list's quick button says **Ask AI**.
 - **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (ask
-  cost −15% per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order;
-  the Shop shows only the next tier of each track.
+  cost −15% per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order
+  ($110–$1,100), shown in the skill tree's stage 2 part like the stage 1 branches.
 - Each ask's message names its charge with a joke label from `AI_USAGE_LABELS`.
 - **The AI's chat line** (`aiSays`, `state.aiLine`): lines from `Jokes.AI_CHAT` by mood and event
   (built, morning, ask, fixed, failed, upgrade). Mood (`aiMood`) by total tiers: eager, confident from 3,
   cocky from 7.
-- **Goal:** every track at tier 3 (`SUB_AGENT_TIER`), then **Enable sub-agents** in the Shop ends
-  stage 2. The goal bar shows tiers (n / 9).
-- **Balance:** the stage 2 simulation (starting with stage 1's Shop bought) takes about 380 actions
-  careful, 440 middle, 500 reckless: about 28–38 minutes at ~4.5 s per action.
+- **Goal:** the skill tree's **Sub-agents** node, which needs every track at tier 3 (`SUB_AGENT_TIER`).
+  Buying it (`enableSubAgents`) starts stage 3. The goal bar shows tiers (n / 9).
 
-**Balance check (v2.2, no suspicion):** target 10–15 minutes for stage 1. The owner's v1.1 playtest took
-22 minutes for what the simulation counts as ~290 actions, so about 4.5 seconds per action; the target is
-~140–200 actions. Buying everything in the Shop: careful ~165, middle ~170, reckless ~195 (outages cost an
-hour each). Buying nothing: ~125–165.
+## Stage 3 rules (`economy.js`, "Stage 3" sections)
+
+- **Workdays run in real time:** `DAY_SECONDS` (20 s) each, while **Run** is on. The screen calls
+  `Economy.tick(state, seconds)` every 250 ms (at most 1 s at a time, so a background tab never jumps
+  ahead; nothing happens while the app is closed).
+- **Sub-agents** (`AGENT_TYPES`, Hire menu, `hireAgent`): bug fixers (Intern, Junior, Senior, 10x),
+  code cleanup (Linter bot, Refactor agent, "Rewrite it in Rust" agent) and the Agent that hires agents
+  (hires Juniors each day). Each extra one of a type costs `HIRE_COST_GROWTH` (×1.15) more. You start
+  with `STARTER_INTERNS` (2).
+- **AI usage is charged at the start of each workday** (`chargeDay`). If you can't pay it all, only the
+  share you paid (`s3.paid`) works that day.
+- **Fixing:** each bug a sub-agent fixes pays `STAGE3_PAY` ($5). Tech debt slows fixing
+  (`DEBT_FIX_PENALTY`: −40% at 100%) and makes new bugs (`DEBT_REGROWTH`: each fix creates
+  debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
+- **Fix a bug by hand:** one bug, `HAND_FIX_PAY` ($5), `HAND_FIX_SECONDS` (1.5 s) between taps. It always
+  works, so you're never stuck without money.
+- **Skill tree, stage 3 part** (`SKILLS`, `buySkill`, `skillEffects`): four branches (Throughput,
+  Quality, Scale, Efficiency). `needs` must all be owned; `needsOneOf` (the last skill in each branch)
+  needs one skill from another branch. The free `root` skill is owned from the start and drawn as the
+  stage 2 Sub-agents node.
+- **The ending:** the backlog hits 0 → `stageComplete`, an ending pop-up, and an end screen with stats
+  and a **Do nothing** button (`doNothing`, +$250 each tap).
+
+## Balance (v3.0)
+
+The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4.5 seconds per action.
+
+- **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
+- **Stage 2** (target 5–10 min): ~95–105 actions.
+- **Stage 3** (target ~45 min efficient, longer on average): an efficient player ~46 min, an average one
+  ~65 min (in a Node simulation: efficient buys the best value as soon as it
+  can and keeps cleanup in step with debt; average checks every ~15 s and cleans up late).
+- Because stage 3 grows exponentially, the backlog size barely changes its length (1,000,000 bugs adds
+  only ~5–8 min); pay per bug (`STAGE3_PAY`) is the main dial.
 
 ## Conventions
 
@@ -150,7 +179,7 @@ Same as the sister apps:
 - **No zooming:** `maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y`, and `ui.js` cancels
   Safari's `gesturestart`.
 - **Confirm before losing progress:** Start over, ending the day early (1 h or more left), building
-  the AI computer and enabling sub-agents ask first.
+  the AI computer and buying the Sub-agents node ask first.
 
 ## Versions
 
@@ -170,4 +199,6 @@ There is no test framework. Check changes by:
   landscape), `320 × 568` (iPhone SE) and `390 × 844` (iPhone 13). Check for page errors and no page
   overflow, in both themes. To reach rare events, put a prepared save (made in Node with
   `economy.js`) in `localStorage` before loading: e.g. `debt = 100` gives an outage on the next answer;
-  `stage = 2` starts in stage 2.
+  `Economy.newGameAtStage2()` / `newGameAtStage3()` start later stages. Stage 3 needs real time: wait
+  for the workday (20 s) in the test.
+- The How to play pop-up has TEMPORARY "Testing: start at stage 2 / 3" buttons (see `TODO.md`).

@@ -1,6 +1,7 @@
 // Game rules for stage 1 (Pre-AI: bugs, Dev Search, the workday clock, money,
 // tech debt) and
-// stage 2 (AI: asking your own AI, paid per ask, and its upgrade tracks).
+// stage 2 (AI: asking your own AI, paid per ask, and its upgrade tracks) and
+// stage 3 (sub-agents: hiring, the skill tree, workdays that run on their own).
 // There are no daily expenses: money is only spent on what you buy or use.
 // You can't lose: playing badly only makes the game take longer.
 // No page (DOM) code, so it loads in Node with require() for testing:
@@ -60,7 +61,7 @@
 
   const CLASS_SUCCESS_BONUS = 5;          // each class tier taken adds this to every answer's chance
 
-  const AI_COMPUTER_COST = 2300;          // stage 1 goal: build a custom AI computer
+  const AI_COMPUTER_COST = 1500;          // stage 1 goal: build a custom AI computer
 
   // The whole game's goal: clear the backlog. Stages 1 and 2 barely dent it;
   // stage 3's sub-agents clear the rest.
@@ -78,6 +79,18 @@
   const SUB_AGENT_TIER = 3;               // stage 2 goal: every track at this tier
   const MOOD_CONFIDENT_TIERS = 3;         // AI mood by total tiers bought: confident from this...
   const MOOD_COCKY_TIERS = 7;             // ...cocky from this
+
+  // ---------- Stage 3 tuning ----------
+  const DAY_SECONDS = 20;                 // a stage 3 workday lasts this many real seconds
+  const STAGE3_PAY = 5;                  // pay per bug a sub-agent fixes
+  const HAND_FIX_PAY = 5;                 // pay per bug you fix by hand (slow, but always works)
+  const HAND_FIX_SECONDS = 1.5;           // time between hand fixes (the button's cooldown)
+  const DO_NOTHING_PAY = 250;             // after the ending, each "Do nothing" tap pays this
+  const AI_CHAT_CHANCE_PER_DAY = 0.35;    // chance the AI comments at the end of a stage 3 day
+  const STARTER_INTERNS = 2;              // free Intern agents when stage 3 starts
+  const HIRE_COST_GROWTH = 1.15;          // each extra agent of a type costs this much more
+  const DEBT_FIX_PENALTY = 0.004;         // fix rate × (1 − debt × this): −40% at 100% debt
+  const DEBT_REGROWTH = 0.4;              // each fixed bug creates (debt / 100) × this new bugs
 
   // ---------- Small helpers ----------
 
@@ -268,6 +281,15 @@
     return state;
   }
 
+  // TEMPORARY, for testing: a new game that starts in stage 3 (stage 1's Shop
+  // and every AI track at tier 3). Used by the "Start at stage 3" button.
+  function newGameAtStage3(rand) {
+    const state = newGameAtStage2(rand);
+    Content.AI_TRACKS.forEach((track) => { state.aiTiers[track.id] = SUB_AGENT_TIER; });
+    startStage3(state, rand);
+    return state;
+  }
+
   // Brings an older save up to date by filling in anything it is missing.
   // v1.x saves that had finished stage 1 carry on into stage 2.
   function migrate(state) {
@@ -285,6 +307,11 @@
       state.backlogAtDayStart = state.backlog;
     }
     if (!state.coworkerHelpsToday) state.coworkerHelpsToday = 0;
+    // v3.0: saves that had finished stage 2 carry on into stage 3.
+    if (state.stage === 2 && state.stageComplete) {
+      state.stageComplete = false;
+      startStage3(state);
+    }
     // v2.2 removed suspicion, reviews, firing and going broke: drop their leftovers.
     ['suspicion', 'strikes', 'overdraft', 'pendingReview', 'letters'].forEach((key) => { delete state[key]; });
     // v2.2 also removed daily expenses: AI usage is paid per ask now.
@@ -518,13 +545,225 @@
   const subAgentProgress = (state) => Content.AI_TRACKS.reduce(
     (sum, track) => sum + Math.min(SUB_AGENT_TIER, state.aiTiers[track.id]), 0);
   const subAgentGoal = () => Content.AI_TRACKS.length * SUB_AGENT_TIER;
-  const canEnableSubAgents = (state) => isAIStage(state) && !blocked(state)
+  const canEnableSubAgents = (state) => state.stage === 2 && !blocked(state)
     && subAgentProgress(state) >= subAgentGoal();
 
-  function enableSubAgents(state) {
+  // Stage 2 goal: enabling sub-agents starts stage 3.
+  function enableSubAgents(state, rand) {
     if (!canEnableSubAgents(state)) return { ok: false };
-    state.stageComplete = true;
+    startStage3(state, rand);
     return { ok: true };
+  }
+
+  // ---------- Stage 3: sub-agents ----------
+
+  const isStage3 = (state) => state.stage >= 3;
+
+  function startStage3(state, rand) {
+    state.stage = 3;
+    const agents = {};
+    Content.AGENT_TYPES.forEach((type) => { agents[type.id] = 0; });
+    agents.intern = STARTER_INTERNS;
+    state.s3 = {
+      agents,               // how many of each sub-agent type you own
+      skills: ['root'],     // skill tree skills owned
+      running: false,       // is the workday running?
+      dayElapsed: 0,        // seconds of the current workday done
+      dayStarted: false,    // has today's AI usage been charged?
+      paid: 1,              // share of today's team that was paid for (0–1)
+      carryFix: 0,          // fractions of a bug, carried between ticks
+      carryRegrow: 0,
+      fixedByAgents: 0,
+      fixedByHand: 0,
+      bugsCreated: 0,       // bugs tech debt added in stage 3
+      usageSpent: 0,
+      startDay: state.day,
+    };
+    aiSays(state, 'stage3', rand);
+  }
+
+  const agentType = (typeId) => Content.AGENT_TYPES.find((type) => type.id === typeId);
+  const skillById = (skillId) => Content.SKILLS.find((skill) => skill.id === skillId);
+  const hasSkill = (state, skillId) => state.s3.skills.indexOf(skillId) !== -1;
+
+  // The combined effect of every skill owned.
+  function skillEffects(state) {
+    const effects = { fixBonus: 0, debtMult: 1, hireMult: 1, usageMult: 1, managerHires: 1, managerHiresSenior: false };
+    for (const skillId of state.s3.skills) {
+      const effect = skillById(skillId).effect;
+      for (const key of Object.keys(effect)) {
+        if (key === 'fixBonus') effects.fixBonus += effect[key];                  // stack by adding
+        else if (key === 'managerHires') effects.managerHires = Math.max(effects.managerHires, effect[key]);
+        else if (key === 'managerHiresSenior') effects.managerHiresSenior = true;
+        else effects[key] *= effect[key];                                       // multipliers stack by multiplying
+      }
+    }
+    return effects;
+  }
+
+  // Can this skill be bought? Returns '' if yes, or why not: 'owned', 'locked', 'money'.
+  function skillBlocker(state, skill) {
+    if (hasSkill(state, skill.id)) return 'owned';
+    if (!skill.needs.every((id) => hasSkill(state, id))) return 'locked';
+    if (skill.needsOneOf && !skill.needsOneOf.some((id) => hasSkill(state, id))) return 'locked';
+    if (state.money < skill.cost) return 'money';
+    return '';
+  }
+
+  function buySkill(state, skillId, rand) {
+    const skill = skillById(skillId);
+    if (!skill || !isStage3(state) || blocked(state) || skillBlocker(state, skill)) return { ok: false };
+    state.money -= skill.cost;
+    state.s3.skills.push(skillId);
+    return { ok: true, skill, line: aiSays(state, 'skill', rand) };
+  }
+
+  // The price of the next agent of a type.
+  function agentCost(state, typeId) {
+    const type = agentType(typeId);
+    return Math.round(type.cost * Math.pow(HIRE_COST_GROWTH, state.s3.agents[typeId]) * skillEffects(state).hireMult);
+  }
+
+  function hireAgent(state, typeId, rand) {
+    const type = agentType(typeId);
+    if (!type || !isStage3(state) || blocked(state)) return { ok: false };
+    const cost = agentCost(state, typeId);
+    if (state.money < cost) return { ok: false, reason: 'money' };
+    state.money -= cost;
+    state.s3.agents[typeId]++;
+    return { ok: true, type, cost, line: aiSays(state, 'hire', rand) };
+  }
+
+  // What the whole team does in one workday (before tech debt's penalty and
+  // before checking it was paid for).
+  function teamPerDay(state) {
+    const effects = skillEffects(state);
+    const team = { fixes: 0, debt: 0, cleans: 0, usage: 0, hires: 0 };
+    for (const type of Content.AGENT_TYPES) {
+      const count = state.s3.agents[type.id];
+      if (!count) continue;
+      if (type.role === 'fix') { team.fixes += count * type.fixes; team.debt += count * type.debt; }
+      if (type.role === 'clean') team.cleans += count * type.cleans;
+      if (type.role === 'hire') team.hires += count * effects.managerHires;
+      team.usage += count * type.usage;
+    }
+    team.fixes *= 1 + effects.fixBonus;
+    team.debt *= effects.debtMult;
+    team.usage = Math.round(team.usage * effects.usageMult);
+    team.hiresSenior = effects.managerHiresSenior;
+    return team;
+  }
+
+  // Bugs the team actually fixes a day right now, after tech debt's penalty.
+  const fixesPerDay = (state) => teamPerDay(state).fixes * (1 - state.debt * DEBT_FIX_PENALTY);
+
+  // Start of a workday: charge the day's AI usage. If you can't pay it all,
+  // only the share you paid for works today.
+  function chargeDay(state) {
+    const usage = teamPerDay(state).usage;
+    if (usage <= 0 || state.money >= usage) {
+      state.money -= usage;
+      state.s3.paid = 1;
+      state.s3.usageSpent += usage;
+    } else {
+      state.s3.paid = Math.max(0, state.money) / usage;
+      state.s3.usageSpent += Math.max(0, state.money);
+      state.money = 0;
+    }
+    state.s3.dayStarted = true;
+  }
+
+  function setRunning(state, running) {
+    if (!isStage3(state) || blocked(state)) return { ok: false };
+    state.s3.running = !!running;
+    return { ok: true };
+  }
+
+  // Runs part of a workday: fixes bugs, pays for them, moves tech debt, and
+  // lets tech debt grow the backlog.
+  function runPartOfDay(state, seconds) {
+    if (!state.s3.dayStarted) chargeDay(state);
+    const share = (seconds / DAY_SECONDS) * state.s3.paid;
+    const team = teamPerDay(state);
+    state.s3.carryFix += fixesPerDay(state) * share;
+    const fixed = Math.min(Math.floor(state.s3.carryFix), state.backlog);
+    state.s3.carryFix -= Math.floor(state.s3.carryFix);
+    state.backlog -= fixed;
+    state.money += fixed * STAGE3_PAY;
+    state.earnedToday += fixed * STAGE3_PAY;
+    state.s3.fixedByAgents += fixed;
+    state.stats.fixed += fixed;
+    // Tech debt makes new bugs as the team works.
+    state.s3.carryRegrow += fixed * (state.debt / METER_MAX) * DEBT_REGROWTH;
+    const created = Math.floor(state.s3.carryRegrow);
+    state.s3.carryRegrow -= created;
+    state.backlog += created;
+    state.s3.bugsCreated += created;
+    state.debt = clamp(state.debt + (team.debt - team.cleans) * share, 0, METER_MAX);
+    state.s3.dayElapsed += seconds;
+  }
+
+  // End of a stage 3 workday: managers hire, and the next day begins.
+  function finishStage3Day(state, rand) {
+    const team = teamPerDay(state);
+    const hires = Math.floor(team.hires * state.s3.paid);
+    if (hires) state.s3.agents[team.hiresSenior ? 'senior' : 'junior'] += hires;
+    state.day++;
+    state.earnedToday = 0;
+    state.s3.dayElapsed = 0;
+    state.s3.dayStarted = false;
+    if (rand() < AI_CHAT_CHANCE_PER_DAY) aiSays(state, 'stage3day', rand);
+    return hires;
+  }
+
+  // Moves stage 3 forward by `seconds` of real time (called by the screen a
+  // few times a second while running). Returns { days, hires, cleared }.
+  function tick(state, seconds, rand) {
+    rand = rand || Math.random;
+    const result = { days: 0, hires: 0, cleared: false };
+    if (!isStage3(state) || blocked(state) || !state.s3.running) return result;
+    let left = seconds;
+    while (left > 0 && state.backlog > 0) {
+      const step = Math.min(left, DAY_SECONDS - state.s3.dayElapsed);
+      runPartOfDay(state, step);
+      left -= step;
+      if (state.s3.dayElapsed >= DAY_SECONDS) {
+        result.hires += finishStage3Day(state, rand);
+        result.days++;
+      }
+    }
+    if (state.backlog <= 0) {
+      state.backlog = 0;
+      state.s3.running = false;
+      state.stageComplete = true;   // the backlog is clear: the game is won
+      aiSays(state, 'cleared', rand);
+      result.cleared = true;
+    }
+    return result;
+  }
+
+  // Fix one bug yourself (the screen enforces HAND_FIX_SECONDS between taps).
+  function fixByHand(state, rand) {
+    if (!isStage3(state) || blocked(state) || state.backlog <= 0) return { ok: false };
+    state.backlog--;
+    state.money += HAND_FIX_PAY;
+    state.s3.fixedByHand++;
+    state.stats.fixed++;
+    const result = { ok: true, cleared: false };
+    if (state.backlog <= 0) {
+      state.stageComplete = true;
+      state.s3.running = false;
+      result.cleared = true;
+    }
+    return result;
+  }
+
+  // After the ending: you do nothing, and get paid anyway.
+  function doNothing(state) {
+    if (!isStage3(state) || !state.stageComplete) return { ok: false };
+    state.money += DO_NOTHING_PAY;
+    state.stats.nothingDone = (state.stats.nothingDone || 0) + 1;
+    return { ok: true, pay: DO_NOTHING_PAY };
   }
 
   function readCode(state, rand) {
@@ -581,7 +820,7 @@
     WORKDAY_MINUTES, DAY_START_MINUTE, METER_MAX, AI_COMPUTER_COST, BACKLOG_START,
     SAVE_VERSION, READ_CODE_DEBT, CLASS_SUCCESS_BONUS, COWORKER_HELPS_PER_DAY, OUTAGE_MINUTES, SUB_AGENT_TIER,
     // state
-    newGame, newGameAtStage2, migrate, findBug, weekOf,
+    newGame, newGameAtStage2, newGameAtStage3, migrate, findBug, weekOf,
     // time
     actionMinutes, minutesLeft, fits, clockMinute, blocked,
     // actions
@@ -591,5 +830,9 @@
     // stage 2
     isAIStage, aiMood, aiSays, aiAskMinutes, aiAskCost, canAffordAsk, askAI, useAIAnswer, nextAITier, upgradeAI,
     subAgentProgress, subAgentGoal, canEnableSubAgents, enableSubAgents,
+    // stage 3
+    DAY_SECONDS, STAGE3_PAY, HAND_FIX_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
+    isStage3, startStage3, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
+    agentCost, hireAgent, teamPerDay, fixesPerDay, setRunning, tick, fixByHand, doNothing,
   };
 });
