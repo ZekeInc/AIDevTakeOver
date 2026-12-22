@@ -870,7 +870,8 @@
   function drawHandButton() {
     const button = byId('hand-btn');
     const wait = Math.max(0, handReadyAt - Date.now());
-    byId('hand-label').textContent = 'Fix a bug by hand · +' + formatMoney(Economy.HAND_FIX_PAY);
+    byId('hand-label').textContent = 'Fix ' + (state.s3.handBug === 1 ? 'an ' : 'a ')
+      + DIFFICULTY_NAMES[state.s3.handBug] + ' bug by hand · +' + formatMoney(Economy.handFixPay(state));
     button.querySelector('.hand-fill').style.width = Math.round(wait / (Economy.HAND_FIX_SECONDS * 1000) * 100) + '%';
   }
   byId('hand-btn').addEventListener('click', () => {
@@ -878,7 +879,7 @@
     const result = Economy.fixByHand(state);
     if (!result.ok) return;
     handReadyAt = Date.now() + Economy.HAND_FIX_SECONDS * 1000;
-    update(Jokes.FIX_WORKED[Math.floor(Math.random() * Jokes.FIX_WORKED.length)] + ' +' + formatMoney(Economy.HAND_FIX_PAY), 'good');
+    update(Jokes.FIX_WORKED[Math.floor(Math.random() * Jokes.FIX_WORKED.length)] + ' +' + formatMoney(result.pay), 'good');
     if (result.cleared) onCleared();
   });
 

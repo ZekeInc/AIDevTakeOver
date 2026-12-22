@@ -328,19 +328,19 @@
 
   // Branch order and names for the skill tree screen.
   const SKILL_BRANCHES = [
-    { id: 'throughput', name: 'Throughput', effectKey: 'fixMult', perSkill: 1.33,
-      firstCost: 500, costGrowth: 2.3, text: 'Bug fixers fix 33% more.' },
+    { id: 'throughput', name: 'Throughput', effectKey: 'fixMult', perSkill: 1.3,
+      firstCost: 500, costGrowth: 2.4, text: 'Bug fixers fix 30% more.' },
     { id: 'quality', name: 'Quality', effectKey: 'debtMult', perSkill: 0.75, extraEffect: { cleanMult: 1.5 },
-      firstCost: 800, costGrowth: 2.3, text: 'Bug fixers add 25% less tech debt; cleanup agents clean 50% more.',
+      firstCost: 800, costGrowth: 2.4, text: 'Bug fixers add 25% less tech debt; cleanup agents clean 50% more.',
       special: { 24: { effect: { debtMult: 0 }, text: 'Bug fixers add no tech debt at all.' } } },
-    { id: 'scale', name: 'Scale', effectKey: 'managerMult', perSkill: 1.33,
-      firstCost: 1000, costGrowth: 2.3, text: 'Hiring agents hire 33% more.',
+    { id: 'scale', name: 'Scale', effectKey: 'managerMult', perSkill: 1.3,
+      firstCost: 1000, costGrowth: 2.4, text: 'Hiring agents hire 30% more.',
       special: {
-        8: { effect: { managerMult: 1.33, managerRank: 1 }, text: 'Hiring agents hire Senior agents (and 33% more).' },
-        15: { effect: { managerMult: 1.33, managerRank: 2 }, text: 'Hiring agents hire 10x agents (and 33% more).' },
+        8: { effect: { managerMult: 1.3, managerRank: 1 }, text: 'Hiring agents hire Senior agents (and 30% more).' },
+        15: { effect: { managerMult: 1.3, managerRank: 2 }, text: 'Hiring agents hire 10x agents (and 30% more).' },
       } },
     { id: 'efficiency', name: 'Efficiency', effectKey: 'limitMult', perSkill: 3,
-      firstCost: 600, costGrowth: 2.3, text: 'Daily request limit ×3.' },
+      firstCost: 600, costGrowth: 2.4, text: 'Daily request limit ×3.' },
   ];
   const SKILLS = buildSkills(SKILL_BRANCHES);
 

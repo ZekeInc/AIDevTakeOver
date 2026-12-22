@@ -202,6 +202,8 @@ Ideas *(proposed)*:
 - **Buying more** of a type costs more each time (like Cookie Clicker buildings). Only agents you hire
   yourself raise the price; the ones hiring agents add don't. Hire one, 10, 100 or as many as you can
   afford (Max) at once (v3.1).
+- **Fix a bug by hand:** always works, 1.5 s between taps, and pays like a stage 1 bug: Easy $80, Medium
+  $140 or Hard $220, by the same chances. The button shows which one is next (v3.1).
 - **Rate limit:** each sub-agent uses some AI requests a day, and the team shares a daily limit. Past the
   limit, every agent gets the same cut and the rest sit idle. It costs nothing, so the team never stalls.
   The Efficiency branch raises the limit.
@@ -222,13 +224,13 @@ Built as:
   Headphones), and the **Custom AI computer** goal node.
 - **Stage 2: your AI:** Speed, Efficiency and Accuracy (5 tiers each, in order) and the **Sub-agents** goal node.
 - **Stage 3: sub-agents:** four branches of **24 skills** each, bought in order, plus **endless skills**
-  (no last level). Each skill costs 2.3× the one before it.
+  (no last level). Each skill costs 2.4× the one before it.
 
   | Branch | Each skill | At the end of the branch |
   |---|---|---|
-  | **Throughput** | Bug fixers fix 33% more | ×939; then the endless **Overclock** (fix ×2 a level, price ×9 a level) |
+  | **Throughput** | Bug fixers fix 30% more | ×542; then the endless **Overclock** (fix ×2 a level, price ×9 a level) |
   | **Quality** | 25% less tech debt added, cleanup 50% stronger | Skill 24: **no tech debt at all** |
-  | **Scale** | Hiring agents hire 33% more (skill 8: they hire Seniors; skill 15: 10x agents) | Then the endless **Exponential org chart** (hire ×2 a level, price ×9) |
+  | **Scale** | Hiring agents hire 30% more (skill 8: they hire Seniors; skill 15: 10x agents) | Then the endless **Exponential org chart** (hire ×2 a level, price ×9) |
   | **Efficiency** | Daily request limit ×3 | Limit ×282 billion: **trillions** of requests a day |
 
   Endless **Negotiate harder** (Scale, open from the start): each level halves hiring costs and costs 4×

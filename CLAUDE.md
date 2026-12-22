@@ -144,12 +144,14 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
 - **Fixing:** each bug a sub-agent fixes pays `STAGE3_PAY` ($5). Tech debt slows fixing
   (`DEBT_FIX_PENALTY`: −40% at 100%) and makes new bugs (`DEBT_REGROWTH`: each fix creates
   debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
-- **Fix a bug by hand:** one bug, `HAND_FIX_PAY` ($5), `HAND_FIX_SECONDS` (1.5 s) between taps. It always
-  works, so you're never stuck without money.
+- **Fix a bug by hand:** one bug, `HAND_FIX_SECONDS` (1.5 s) between taps. It pays like a stage 1 bug:
+  Easy $80, Medium $140 or Hard $220, by the same weekly chances (`rollDifficulty`). The next one is
+  rolled ahead (`s3.handBug`) so the button can say "Fix a Hard bug by hand · +$220". It always works, so
+  you're never stuck without money.
 - **Skill tree, stage 3 part** (`content.js`: `SKILL_CHAINS` names and jokes, `SKILL_BRANCHES` tuning,
   `buildSkills`): four branches of 24 skills (ids `throughput-1` … `-24`), each needing the one before.
   Each skill multiplies one effect (`skillEffects`: `fixMult`, `debtMult` + `cleanMult`, `managerMult` +
-  `managerRank`, `limitMult`); prices grow ×2.3 a skill. Quality's 24th skill sets debt to 0; Efficiency
+  `managerRank`, `limitMult`); prices grow ×2.4 a skill (×1.3 a skill for Throughput and Scale). Quality's 24th skill sets debt to 0; Efficiency
   ends at a request limit in the trillions. **Endless skills** (`ENDLESS_SKILLS`, `buyEndless`,
   `s3.endless` = levels): Overclock (fix ×2) and Exponential org chart (hire ×2), after their branch, price
   ×9 a level from $100 billion; Negotiate harder (hiring cost ×0.5, price ×4 a level from $1,000), open from
@@ -164,12 +166,12 @@ The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4
 
 - **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
 - **Stage 2** (target 5–10 min): ~95–105 actions.
-- **Stage 3** (target ~45 min efficient, ~90 average): an efficient player ~47 min, an average one ~95 min
+- **Stage 3** (target ~45 min efficient, ~90 average): an efficient player ~50 min, an average one ~90 min
   (in a Node simulation: efficient checks every second, makes up to 5 purchases a second, buys the best
   value and keeps cleanup in step with debt; average checks every ~15 s, buys up to 3 of the top options,
   and cleans up late).
-- Very sensitive: skill price growth (2.3) and the per-skill ×1.33 are the main dials (2.2 / ×1.4 makes
-  efficient play 30 min; 2.5 / ×1.3 makes it 107).
+- The per-skill ×1.3 (Throughput and Scale) is the main dial: ×1.31 makes efficient play 44 min, ×1.33
+  makes it 34. Since hand fixes pay $80–$220 (v3.1), price growth matters little (2.3 → 48 min, 2.4 → 50).
 
 ## Conventions
 
