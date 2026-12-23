@@ -141,6 +141,9 @@ Lane labels show "feat/" over the branch name (one row on landscape phones). Cir
 + buyable, $ saving, × locked, ? hidden, ∞ the endless tiers, or a count (owned summaries). Tapping one
 selects it (`selectedKey`); the **panel** (`#skill-detail`, sticky; beside the graph on landscape
 phones, with Buy above the text) shows it with a fake commit hash and the **Buy** button (`buyNode`).
+The pop-up has no visible title (v3.4): the first graph's top line (`.git-topline`) shows the hint as a
+code comment ("// tap a commit to see it") on the left and your money on the right (`drawTreeMoney`
+keeps it current while stage 3 runs).
 
 ## Stage 3 rules (`economy.js`, "Stage 3" sections)
 

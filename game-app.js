@@ -861,6 +861,13 @@
 
   function drawSection(section, s) {
     const graph = make('div', 'git-graph');
+    // The first graph's top line: the hint as a code comment, and your money.
+    if (s === 0) {
+      const top = make('div', 'git-topline');
+      top.appendChild(make('span', 'git-comment', '// tap a commit to see it'));
+      top.appendChild(make('span', 'git-money', formatMoney(state.money)));
+      graph.appendChild(top);
+    }
     graph.appendChild(make('h3', 'skill-section', section.title));
     const stageNumber = section.title.split(':')[0].replace('Stage ', '');   // "Stage 2: your AI" → "2"
     graph.appendChild(make('p', 'git-command', '$ git log --graph stage-' + stageNumber));
@@ -957,7 +964,6 @@
   }
 
   function drawSkillTree() {
-    byId('skills-money').textContent = 'You have ' + formatMoney(state.money) + '. Tap a commit to see it.';
     const nodes = treeNodes();
     if (!nodes[selectedKey]) selectedKey = defaultSelection(nodes);
     const tree = byId('skill-tree');
@@ -965,6 +971,13 @@
     skillSections().forEach((section, s) => tree.appendChild(drawSection(section, s)));
     drawDetail(nodes);
     requestAnimationFrame(drawEdges);   // after layout, so the circles have places
+  }
+
+  // Keep the money on the tree's top line current while stage 3 runs.
+  function drawTreeMoney() {
+    const money = document.querySelector('#skill-tree .git-money');
+    const text = formatMoney(state.money);
+    if (money && money.textContent !== text) money.textContent = text;
   }
 
   // Tap a commit: show it in the panel.
@@ -1309,7 +1322,10 @@
       // Open pop-ups redraw only when what you can afford changes, so their
       // buttons aren't replaced under your finger.
       if (!byId('hire-modal').hidden) redrawIfChanged('hire', hireSignature(), drawHire);
-      if (!byId('skills-modal').hidden) redrawIfChanged('skills', skillSignature(), drawSkillTree);
+      if (!byId('skills-modal').hidden) {
+        redrawIfChanged('skills', skillSignature(), drawSkillTree);
+        drawTreeMoney();   // money changes every tick; the rest of the tree only now and then
+      }
     }
   }, TICK_MS);
 
