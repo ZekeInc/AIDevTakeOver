@@ -350,6 +350,12 @@
   function migrateStage3(s3) {
     ['paid', 'dayStarted', 'usageSpent'].forEach((key) => { delete s3[key]; });
     if (!s3.endless) s3.endless = {};
+    // v3.4: Overclock and Exponential org chart became Throughput's and Scale's joke tiers.
+    if (!s3.tiers) {
+      s3.tiers = { throughput: s3.endless.overclock || 0, quality: 0, scale: s3.endless['more-managers'] || 0, efficiency: 0 };
+      delete s3.endless.overclock;
+      delete s3.endless['more-managers'];
+    }
     if (!s3.handBug) s3.handBug = 1;
     if (!s3.bought) {
       s3.bought = {};
@@ -628,6 +634,7 @@
       agents,               // how many of each sub-agent type you own
       bought: emptyAgentCounts(), // how many of each you hired yourself (sets the price)
       endless: {},          // endless skills: id -> levels bought
+      tiers: { throughput: 0, quality: 0, scale: 0, efficiency: 0 }, // joke tiers bought per branch
       handBug: rollDifficulty(state, rand || Math.random), // difficulty of the next bug you fix by hand
       skills: ['root'],     // skill tree skills owned
       running: false,       // is the workday running?
@@ -674,7 +681,87 @@
       const levels = endlessLevel(state, skill.id);
       if (levels) addEffect(skill.effect, levels);
     }
+    for (const branch of Content.SKILL_BRANCHES) {
+      const levels = state.s3.tiers[branch.id];
+      if (levels) addEffect(branch.tierEffect, levels);
+    }
     return effects;
+  }
+
+  // ---------- Joke tiers ----------
+  // After a branch's 24 named skills come endless tiers named like commit
+  // messages ("idk efficiency 1"). Each needs the tier before it (or the 24th
+  // skill), and some also need a tier from another branch: a merge, picked
+  // "randomly" but the same every game, so the tree doesn't change.
+  // A need is a skill id, or 'tier:<branch>:<level>'.
+  const TIER_MERGE_CHANCE = 0.6;
+
+  const branchById = (id) => Content.SKILL_BRANCHES.find((branch) => branch.id === id);
+  const tierLevel = (state, branchId) => state.s3.tiers[branchId] || 0;
+  const tierNeedId = (branchId, level) => (level < 1 ? branchId + '-24' : 'tier:' + branchId + ':' + level);
+
+  function hasNeed(state, need) {
+    if (need.indexOf('tier:') !== 0) return hasSkill(state, need);
+    const parts = need.split(':');
+    return tierLevel(state, parts[1]) >= Number(parts[2]);
+  }
+
+  // A small seeded random number (0–1) from text, the same every time.
+  function seededRandom(text) {
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
+    return (hash % 100000) / 100000;
+  }
+
+  function tierNeeds(branchId, level) {
+    const needs = [tierNeedId(branchId, level - 1)];
+    const roll = seededRandom(branchId + level);
+    if (roll < TIER_MERGE_CHANCE) {
+      const others = Content.SKILL_BRANCHES.filter((branch) => branch.id !== branchId);
+      const other = others[Math.floor(seededRandom(level + branchId) * others.length)];
+      needs.push(tierNeedId(other.id, level - 1));
+    }
+    return needs;
+  }
+
+  function tierName(branchId, level) {
+    const branchIndex = Content.SKILL_BRANCHES.indexOf(branchById(branchId));
+    // Each branch starts at a different prefix (Efficiency's first is "idk efficiency 1").
+    const offset = (Content.SKILL_BRANCHES.length - 1 - branchIndex) * 5;
+    const prefix = Jokes.TIER_PREFIXES[(level - 1 + offset) % Jokes.TIER_PREFIXES.length];
+    return prefix + ' ' + branchById(branchId).name.toLowerCase() + ' ' + level;
+  }
+  // The branch's jokes match what its tiers do, so pick from that branch's list.
+  const tierJoke = (branchId, level) => {
+    const jokes = Jokes.TIER_JOKES[branchId];
+    return jokes[(level - 1) % jokes.length];
+  };
+  // Words for a need, for "Locked: needs …".
+  function needName(need) {
+    if (need.indexOf('tier:') !== 0) return skillById(need).name;
+    const parts = need.split(':');
+    return tierName(parts[1], Number(parts[2]));
+  }
+
+  const tierCost = (state, branchId) => {
+    const branch = branchById(branchId);
+    return Math.round(branch.tierFirstCost * Math.pow(branch.tierGrowth, tierLevel(state, branchId)));
+  };
+
+  // '' if the next tier can be bought, else 'locked' or 'money'.
+  function tierBlocker(state, branchId) {
+    const next = tierLevel(state, branchId) + 1;
+    if (!tierNeeds(branchId, next).every((need) => hasNeed(state, need))) return 'locked';
+    if (state.money < tierCost(state, branchId)) return 'money';
+    return '';
+  }
+
+  function buyTier(state, branchId, rand) {
+    if (!branchById(branchId) || !isStage3(state) || blocked(state) || tierBlocker(state, branchId)) return { ok: false };
+    state.money -= tierCost(state, branchId);
+    state.s3.tiers[branchId] = tierLevel(state, branchId) + 1;
+    const level = state.s3.tiers[branchId];
+    return { ok: true, name: tierName(branchId, level), joke: tierJoke(branchId, level), level, line: aiSays(state, 'skill', rand) };
   }
 
   // ---------- Endless skills ----------
@@ -703,7 +790,7 @@
   // Can this skill be bought? Returns '' if yes, or why not: 'owned', 'locked', 'money'.
   function skillBlocker(state, skill) {
     if (hasSkill(state, skill.id)) return 'owned';
-    if (!skill.needs.every((id) => hasSkill(state, id))) return 'locked';
+    if (!skill.needs.every((need) => hasNeed(state, need))) return 'locked';
     if (state.money < skill.cost) return 'money';
     return '';
   }
@@ -981,6 +1068,7 @@
     DAY_SECONDS, STAGE3_PAY, BUG_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
     isStage3, startStage3, handFixPay, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
     endlessById, endlessLevel, endlessCost, endlessBlocker, buyEndless,
+    hasNeed, needName, tierLevel, tierNeeds, tierName, tierJoke, tierCost, tierBlocker, buyTier,
     agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, maxFixesPerDay, debtFixFactor, debtRegrowthPerFix,
     DEBT_FIX_PENALTY, DEBT_REGROWTH, setRunning, tick, fixByHand, doNothing,
   };

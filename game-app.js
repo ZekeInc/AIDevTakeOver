@@ -621,7 +621,7 @@
     const goal = skillNode('build', 'ai-computer', 'Custom AI computer', 'Build your own AI to do your job. Starts stage 2.',
       Economy.AI_COMPUTER_COST, state.stage >= 2 ? 'owned' : affordStatus(Economy.AI_COMPUTER_COST));
     const root = skillNode('', '', 'Initial commit', 'Day 1. You can\'t code. You have a laptop and a search engine.', 0, 'owned');
-    return { title: 'Stage 1: by hand', root, branches: [['Classes', classes], ['Work faster', faster]], goal };
+    return chainGraph('Stage 1: by hand', root, [['Classes', classes], ['Work faster', faster]], goal);
   }
 
   function stage2Section() {
@@ -635,33 +635,139 @@
       'Your AI runs copies of itself. Starts stage 3 and opens the bigger tree.', 0, status,
       'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
     const root = skillNode('', '', 'AI online', 'Your custom AI computer is built. It says it read your job description.', 0, 'owned');
-    return { title: 'Stage 2: your AI', root, branches, goal };
+    return chainGraph('Stage 2: your AI', root, branches, goal);
   }
 
-  // Stage 3's branches are 24 skills long, so each shows a summary of what's
-  // owned, the next skill, and how many are still hidden, plus its endless skills.
-  function stage3Section() {
-    const branches = Content.SKILL_BRANCHES.map((branch) => {
-      const skills = Content.SKILLS.filter((skill) => skill.branch === branch.id);
-      const owned = skills.filter((skill) => Economy.hasSkill(state, skill.id));
-      const nodes = [];
-      if (owned.length) {
-        nodes.push(skillNode('summary', '', owned.length + ' of ' + skills.length + ' owned',
-          'Latest: ' + owned[owned.length - 1].name + '. ' + branchTotal(branch.id, owned), 0, 'owned'));
-      }
-      const next = skills[owned.length];
-      if (next) {
-        const blocker = Economy.skillBlocker(state, next);
-        nodes.push(skillNode('skill', next.id, next.name, next.text, next.cost, blocker === '' ? 'buyable' : 'saving'));
-        const hidden = skills.length - owned.length - 1;
-        if (hidden) nodes.push(skillNode('', '', '???', hidden + ' more in this branch.', 0, 'hidden'));
-      }
-      Content.ENDLESS_SKILLS.filter((skill) => skill.branch === branch.id).forEach((skill) => nodes.push(endlessNode(skill)));
-      return [branch.name, nodes];
+  // ---------- The tree as a graph ----------
+  // A section is { title, lanes: [names], nodes: [{ key, node, lane, side, row,
+  // parents, covers }] }. lane is a lane number or 'center' (root and goal);
+  // side puts a commit in the right half of its lane (a side branch); parents
+  // are the keys the lines come from (forks, chains and merges).
+
+  // Stages 1 and 2: each lane forks off the root, runs in order, and merges
+  // into the goal.
+  function chainGraph(title, root, branches, goal) {
+    const nodes = [{ key: 'root', node: root, lane: 'center', row: 0, parents: [] }];
+    let lastRow = 1;
+    const laneEnds = [];
+    branches.forEach((branch, laneIndex) => {
+      let parent = 'root';
+      branch[1].forEach((node, n) => {
+        const key = 'b' + laneIndex + '-n' + n;
+        nodes.push({ key, node, lane: laneIndex, row: n + 2, parents: [parent] });
+        parent = key;
+        lastRow = Math.max(lastRow, n + 2);
+      });
+      laneEnds.push(parent);
     });
+    if (goal) nodes.push({ key: 'goal', node: goal, lane: 'center', row: lastRow + 1, parents: laneEnds });
+    return { title, lanes: branches.map((branch) => branch[0]), nodes };
+  }
+
+  // Stage 3: each lane shows what's owned (one summary commit), the next
+  // skill, a "???" for the rest, then the endless joke tiers. Merges (a skill
+  // that needs another branch's skill) are drawn from the commit in the other
+  // lane that holds it. Negotiate harder is a side branch off Scale.
+  function stage3Section() {
+    const lanes = Content.SKILL_BRANCHES.map((branch) => stage3Lane(branch));
+    const nodes = [];
     const rootSkill = Economy.skillById('root');
-    const root = skillNode('', '', rootSkill.name, rootSkill.text + ' ' + rootSkill.joke, 0, 'owned');
-    return { title: 'Stage 3: sub-agents', root, branches, goal: null };
+    nodes.push({ key: 'root', node: skillNode('', '', rootSkill.name, rootSkill.text + ' ' + rootSkill.joke, 0, 'owned'),
+      lane: 'center', row: 0, parents: [] });
+    lanes.forEach((lane, laneIndex) => {
+      let parent = 'root';
+      lane.forEach((item, i) => {
+        item.lane = laneIndex;
+        item.row = i + 2;
+        item.parents = item.side ? [] : [parent];
+        if (!item.side) parent = item.key;
+        nodes.push(item);
+      });
+    });
+    // Merges and the side branch: lines from the commit that holds each need.
+    nodes.forEach((item) => {
+      (item.crossNeeds || []).forEach((need) => {
+        const from = holderOf(nodes, need);
+        if (from && item.parents.indexOf(from.key) === -1) item.parents.push(from.key);
+      });
+    });
+    return { title: 'Stage 3: sub-agents', lanes: Content.SKILL_BRANCHES.map((branch) => branch.name), nodes };
+  }
+
+  // Which commit in the graph holds a need ('scale-4' or 'tier:scale:2').
+  function holderOf(nodes, need) {
+    const isTier = need.indexOf('tier:') === 0;
+    const parts = isTier ? need.split(':') : [null, need.slice(0, need.lastIndexOf('-')), need.slice(need.lastIndexOf('-') + 1)];
+    const branch = parts[1];
+    const number = Number(parts[2]);
+    const type = isTier ? 'tier' : 'named';
+    return nodes.find((item) => item.covers && item.covers.branch === branch && item.covers.type === type
+      && number >= item.covers.from && number <= item.covers.to);
+  }
+
+  function stage3Lane(branch) {
+    const skills = Content.SKILLS.filter((skill) => skill.branch === branch.id);
+    const owned = skills.filter((skill) => Economy.hasSkill(state, skill.id)).length;
+    const total = skills.length;
+    const tiers = Economy.tierLevel(state, branch.id);
+    const key = (name) => branch.id + '-' + name;
+    const lane = [];
+    const covers = (type, from, to) => ({ branch: branch.id, type, from, to });
+    if (owned) {
+      lane.push({ key: key('owned'), covers: covers('named', 1, owned),
+        node: skillNode('summary', '', owned + ' of ' + total + ' owned',
+          'Latest: ' + skills[owned - 1].name + '. ' + branchTotal(branch.id, skills.slice(0, owned)), 0, 'owned') });
+    }
+    if (owned < total) {
+      const next = skills[owned];
+      const blocker = Economy.skillBlocker(state, next);
+      const missing = next.needs.filter((need) => !Economy.hasNeed(state, need));
+      lane.push({ key: key('next'), covers: covers('named', owned + 1, owned + 1),
+        crossNeeds: next.needs.filter((need) => need.indexOf(branch.id + '-') !== 0 && need !== 'root'),
+        node: skillNode('skill', next.id, next.name, next.text + ' ' + next.joke, next.cost, statusFrom(blocker),
+          'needs ' + missing.map(Economy.needName).join(' and ')) });
+      if (owned + 1 < total) {
+        lane.push({ key: key('hidden'), covers: covers('named', owned + 2, total),
+          node: skillNode('', '', '???', (total - owned - 1) + ' more in this branch.', 0, 'hidden') });
+      }
+    } else {
+      if (tiers) {
+        lane.push({ key: key('tiers'), covers: covers('tier', 1, tiers),
+          node: skillNode('summary', '', tiers + ' tier' + (tiers > 1 ? 's' : ''),
+            'Latest: ' + Economy.tierName(branch.id, tiers) + '. ' + branch.tierText + ' (×' + tiers + ')', 0, 'owned') });
+      }
+      const level = tiers + 1;
+      const needs = Economy.tierNeeds(branch.id, level);
+      const missing = needs.filter((need) => !Economy.hasNeed(state, need));
+      lane.push({ key: key('tier'), covers: covers('tier', level, level),
+        crossNeeds: needs.filter((need) => need.indexOf('tier:' + branch.id + ':') !== 0 && need !== branch.id + '-24'),
+        node: skillNode('tier', branch.id, Economy.tierName(branch.id, level),
+          branch.tierText + ' ' + Economy.tierJoke(branch.id, level), Economy.tierCost(state, branch.id),
+          statusFrom(Economy.tierBlocker(state, branch.id)), 'needs ' + missing.map(Economy.needName).join(' and ')) });
+    }
+    // The endless tiers still to come (each tier unlocks the next).
+    const fromTier = owned < total ? 1 : tiers + 2;
+    lane.push({ key: key('endless'), covers: covers('tier', fromTier, Infinity),
+      node: skillNode('', '', '∞', 'Endless joke tiers after the 24 named skills. Each one unlocks the next.', 0, 'hidden') });
+    // Side branches (Negotiate harder): right after the commit holding what they need.
+    Content.ENDLESS_SKILLS.filter((skill) => skill.branch === branch.id).forEach((skill) => {
+      const at = lane.findIndex((item) => item.covers.type === 'named' && Number(skill.needs.split('-')[1]) <= item.covers.to);
+      lane.splice(at + 1, 0, sideNode(skill));
+    });
+    return lane;
+  }
+
+  const statusFrom = (blocker) => (blocker === '' ? 'buyable' : blocker === 'money' ? 'saving' : 'locked');
+
+  // An endless side skill: hidden until the skill it branches off is owned.
+  function sideNode(skill) {
+    const level = Economy.endlessLevel(state, skill.id);
+    const blocker = Economy.endlessBlocker(state, skill.id);
+    const node = blocker === 'locked'
+      ? skillNode('', '', '???', 'A side branch. Buy ' + Economy.skillById(skill.needs).name + ' to see it.', 0, 'hidden')
+      : skillNode('endless', skill.id, skill.name + ' · level ' + (level + 1), skill.text + ' ' + skill.joke,
+        Economy.endlessCost(state, skill.id), statusFrom(blocker));
+    return { key: 'side-' + skill.id, side: true, crossNeeds: [skill.needs], node };
   }
 
   // What a branch's owned skills add up to, in words.
@@ -683,18 +789,6 @@
     return 'Request limit ' + times(total.limitMult) + '.';
   }
 
-  // An endless skill: no last level, each level costs more.
-  function endlessNode(skill) {
-    const level = Economy.endlessLevel(state, skill.id);
-    const blocker = Economy.endlessBlocker(state, skill.id);
-    let status = 'saving';
-    if (blocker === 'locked') status = 'locked';
-    else if (blocker === '') status = 'buyable';
-    const name = skill.name + ' · level ' + level + ' (endless)';
-    return skillNode('endless', skill.id, name, skill.text, Economy.endlessCost(state, skill.id), status,
-      'needs ' + Economy.skillById(skill.needs).name);
-  }
-
   // The sections you can see, current stage first. In stage 3 the stage 1
   // and 2 skills are gone from the tree: only the sub-agent tree is left.
   function skillSections() {
@@ -705,21 +799,19 @@
   }
 
   const nodeCount = (status) => skillSections().reduce((sum, section) =>
-    sum + section.branches.reduce((n, branch) => n + branch[1].filter((node) => node.status === status).length, 0)
-    + (section.goal && section.goal.status === status ? 1 : 0), 0);
+    sum + section.nodes.filter((item) => item.node.status === status).length, 0);
 
   // ---------- Drawing the tree: a git commit graph ----------
-  // Each section is a graph: the root commit at the top, one lane (git branch)
-  // per skill branch with its skills as commits, and the stage's goal at the
-  // bottom where the lanes merge, like a release. Tap a commit to see it in
-  // the panel below the graph; buy it from there.
+  // Commits sit on a grid (two columns per lane, so a side branch can sit in
+  // the right half). The lines are one SVG behind them, drawn from where the
+  // circles ended up, so forks and merges can cross lanes.
 
-  let selectedKey = null;   // which commit the panel shows: 's0-b1-n2', 's0-root', 's0-goal'
+  let selectedKey = null;   // which commit the panel shows: '0:root', '0:b1-n2', '0:scale-next'…
 
-  // What the circle shows: owned ✓, buy now +, saving $, locked/hidden ?…
+  // What the circle shows: owned ✓, buy now +, saving $, locked ×, hidden ?…
   function nodeGlyph(node) {
     if (node.kind === 'summary') return node.name.split(' ')[0];   // "12 of 24 owned" → 12
-    if (node.kind === 'endless') return '∞';
+    if (node.name === '∞') return '∞';
     if (node.status === 'owned') return '✓';
     if (node.status === 'buyable') return '+';
     if (node.status === 'saving') return '$';
@@ -734,12 +826,16 @@
     return ('0000000' + hash.toString(16)).slice(-7);
   }
 
-  // Lane names in git style: "Work faster" → "feat/work-faster".
-  const laneName = (name) => 'feat/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const laneSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const laneColour = (lane) => 'var(--lane-' + ((lane === 'center' ? 0 : lane) % 4) + ')';
 
-  function commitButton(node, key, laneIndex, extraClass) {
-    const wrap = make('div', 'commit ' + node.status + (extraClass ? ' ' + extraClass : ''));
-    wrap.style.setProperty('--lane', 'var(--lane-' + (laneIndex % 4) + ')');
+  function commitElement(item, key) {
+    const node = item.node;
+    const wrap = make('div', 'commit ' + node.status + (item.lane === 'center' ? ' center' : '') + (item.side ? ' side' : ''));
+    wrap.style.setProperty('--lane', laneColour(item.lane));
+    if (item.lane === 'center') wrap.style.gridColumn = '1 / -1';
+    else wrap.style.gridColumn = String(item.lane * 2 + 1) + ' / span 2';   // side commits sit right within it (CSS)
+    wrap.style.gridRow = String(item.row + 1);
     const dot = make('button', 'commit-dot', nodeGlyph(node));
     dot.dataset.key = key;
     dot.dataset.kind = node.kind;     // what it is, for tests and debugging
@@ -752,15 +848,81 @@
     return wrap;
   }
 
+  // "feat/" and the branch name on two rows (one row on landscape phones).
+  function laneLabel(name, laneIndex) {
+    const label = make('span', 'lane-name');
+    label.appendChild(make('span', '', 'feat/'));
+    label.appendChild(make('span', '', laneSlug(name)));
+    label.style.setProperty('--lane', laneColour(laneIndex));
+    label.style.gridColumn = String(laneIndex * 2 + 1) + ' / span 2';
+    label.style.gridRow = '2';
+    return label;
+  }
+
+  function drawSection(section, s) {
+    const graph = make('div', 'git-graph');
+    graph.appendChild(make('h3', 'skill-section', section.title));
+    const stageNumber = section.title.split(':')[0].replace('Stage ', '');   // "Stage 2: your AI" → "2"
+    graph.appendChild(make('p', 'git-command', '$ git log --graph stage-' + stageNumber));
+    const grid = make('div', 'git-grid');
+    grid.style.setProperty('--columns', section.lanes.length * 2);
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'git-edges');
+    svg.setAttribute('aria-hidden', 'true');
+    grid.appendChild(svg);
+    section.lanes.forEach((name, laneIndex) => grid.appendChild(laneLabel(name, laneIndex)));
+    const edges = [];
+    section.nodes.forEach((item) => {
+      grid.appendChild(commitElement(item, s + ':' + item.key));
+      item.parents.forEach((parentKey) => {
+        const parent = section.nodes.find((other) => other.key === parentKey);
+        const merge = parent.lane !== 'center' && parent.lane !== item.lane;
+        edges.push({ from: s + ':' + parentKey, to: s + ':' + item.key,
+          colour: laneColour(merge ? parent.lane : item.lane), status: item.node.status });
+      });
+    });
+    grid.edges = edges;
+    graph.appendChild(grid);
+    return graph;
+  }
+
+  // Draw every graph's lines from where its circles are now: a straight line
+  // down a lane, an S-curve for forks, merges and side branches.
+  function drawEdges() {
+    document.querySelectorAll('#skill-tree .git-grid').forEach((grid) => {
+      const svg = grid.querySelector('svg.git-edges');
+      const box = grid.getBoundingClientRect();
+      if (!box.width) return;   // not on screen yet
+      svg.setAttribute('width', box.width);
+      svg.setAttribute('height', box.height);
+      svg.textContent = '';
+      const centre = (key) => {
+        const dot = grid.querySelector('button.commit-dot[data-key="' + key + '"]');
+        const r = dot.getBoundingClientRect();
+        return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2 };
+      };
+      grid.edges.forEach((edge) => {
+        const a = centre(edge.from);
+        const b = centre(edge.to);
+        const midY = (a.y + b.y) / 2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M' + a.x + ' ' + a.y + ' C' + a.x + ' ' + midY + ' ' + b.x + ' ' + midY + ' ' + b.x + ' ' + b.y);
+        path.setAttribute('class', 'edge ' + edge.status);
+        path.style.stroke = edge.colour;
+        svg.appendChild(path);
+      });
+    });
+  }
+  window.addEventListener('resize', () => { if (!byId('skills-modal').hidden) drawEdges(); });
+
   // Every node in the tree, by key, so the panel can find the selected one.
   function treeNodes() {
     const nodes = {};
     skillSections().forEach((section, s) => {
-      nodes['s' + s + '-root'] = { node: section.root, lane: 'main' };
-      section.branches.forEach((branch, b) => branch[1].forEach((node, n) => {
-        nodes['s' + s + '-b' + b + '-n' + n] = { node, lane: laneName(branch[0]) };
-      }));
-      if (section.goal) nodes['s' + s + '-goal'] = { node: section.goal, lane: 'release' };
+      section.nodes.forEach((item) => {
+        const lane = item.lane === 'center' ? (item.key === 'root' ? 'main' : 'release') : 'feat/' + laneSlug(section.lanes[item.lane]);
+        nodes[s + ':' + item.key] = { node: item.node, lane };
+      });
     });
     return nodes;
   }
@@ -770,30 +932,6 @@
     const keys = Object.keys(nodes);
     const find = (status) => keys.find((key) => nodes[key].node.status === status);
     return find('buyable') || find('saving') || keys[0];
-  }
-
-  function drawSection(section, s) {
-    const graph = make('div', 'git-graph');
-    graph.style.setProperty('--lanes', section.branches.length);
-    graph.appendChild(make('h3', 'skill-section', section.title));
-    const stageNumber = section.title.split(':')[0].replace('Stage ', '');   // "Stage 2: your AI" → "2"
-    graph.appendChild(make('p', 'git-command', '$ git log --graph stage-' + stageNumber));
-    graph.appendChild(commitButton(section.root, 's' + s + '-root', 0, 'root'));
-    graph.appendChild(make('div', 'git-fork'));   // the line the lanes branch off
-    const lanes = make('div', 'git-lanes');
-    section.branches.forEach((branch, b) => {
-      const lane = make('div', 'git-lane');
-      lane.style.setProperty('--lane', 'var(--lane-' + (b % 4) + ')');
-      lane.appendChild(make('span', 'lane-name', laneName(branch[0])));
-      branch[1].forEach((node, n) => lane.appendChild(commitButton(node, 's' + s + '-b' + b + '-n' + n, b)));
-      lanes.appendChild(lane);
-    });
-    graph.appendChild(lanes);
-    if (section.goal) {
-      graph.appendChild(make('div', 'git-merge'));   // the lanes merge into the goal
-      graph.appendChild(commitButton(section.goal, 's' + s + '-goal', 0, 'goal'));
-    }
-    return graph;
   }
 
   // The panel under the graph: the selected commit, with its Buy button.
@@ -806,11 +944,10 @@
     panel.appendChild(make('p', 'git-command', 'commit ' + fakeHash(node.name) + ' (' + entry.lane + ')'));
     panel.appendChild(make('p', 'skill-name', node.name));
     panel.appendChild(make('p', 'skill-text', node.text));
-    if (!node.kind || node.kind === 'summary') return;   // the root and summaries can't be bought
+    if (!node.kind || node.kind === 'summary') return;   // the root, summaries and ??? can't be bought
     let label = 'Buy · ' + (node.cost ? formatMoney(node.cost) : 'Free');
     if (node.status === 'owned') label = 'Owned';
     else if (node.status === 'locked') label = 'Locked: ' + node.lockedText;
-    else if (node.status === 'hidden') label = 'Buy the one before it first';
     else if (node.status === 'saving') label = 'Need ' + formatMoney(node.cost) + ' (you have ' + formatMoney(state.money) + ')';
     const buy = make('button', 'skill-buy ' + node.status, label);
     buy.dataset.kind = node.kind;
@@ -827,6 +964,7 @@
     tree.textContent = '';
     skillSections().forEach((section, s) => tree.appendChild(drawSection(section, s)));
     drawDetail(nodes);
+    requestAnimationFrame(drawEdges);   // after layout, so the circles have places
   }
 
   // Tap a commit: show it in the panel.
@@ -861,6 +999,9 @@
     } else if (kind === 'endless') {
       result = Economy.buyEndless(state, id);
       if (result.ok) update(result.skill.name + ' level ' + result.level + ': ' + result.skill.joke, 'good');
+    } else if (kind === 'tier') {
+      result = Economy.buyTier(state, id);
+      if (result.ok) update(result.name + ': ' + result.joke, 'good');
     } else if (kind === 'build') {
       return buildAIComputer();
     } else if (kind === 'subagents') {
@@ -1129,8 +1270,8 @@
   const hireSignature = () => Content.AGENT_TYPES.map((type) =>
     state.s3.agents[type.id] + (state.money >= Economy.agentCost(state, type.id) ? 'y' : 'n')
     + BATCH_SIZES.map((size) => { const q = Economy.batchQuote(state, type.id, size); return state.money >= q.cost ? q.count : 0; }).join('.')).join(',');
-  const skillSignature = () => skillSections().map((section) => section.branches.map((branch) =>
-    branch[1].map((node) => node.status + node.name).join('')).join('|') + (section.goal ? section.goal.status : '')).join('/');
+  const skillSignature = () => skillSections().map((section) =>
+    section.nodes.map((item) => item.key + item.node.status + item.node.name).join('|')).join('/');
 
   // ---- The clock: runs stage 3 a few times a second ----
 

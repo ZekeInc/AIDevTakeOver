@@ -242,8 +242,14 @@ Built as:
 - **Unlocking:** each skill needs the one before it. Endless skills need their branch's last skill (except
   Negotiate harder).
 - **Look (v3.3):** a git commit graph. Branches are lanes (`feat/classes`, `feat/throughput`…) coming off
-  the root commit; skills are commits on them; the stage goal is the release the lanes merge into. Tap a
-  commit to see it, then buy it from the panel.
+  the root commit; skills are commits on them; the stage goal is the release the lanes merge into. Stage 3
+  has merges (skills that need another branch's skill, drawn as lines across lanes) and a side branch
+  (Negotiate harder, off Scale skill 4, hidden until then). Tap a commit to see it, then buy it from the
+  panel.
+- **Joke tiers (v3.3):** after a branch's 24 named skills come endless tiers named like commit messages
+  ("idk efficiency 1", "wip throughput 2"…), each with random (but fixed) merges from other branches.
+  Throughput: fix ×2; Quality: fix ×1.5 (clean code); Scale: hire ×2; Efficiency: request limit ×10.
+- **Jokes always match what the skill does.**
 - **Seeing ahead:** in stage 1 and 2 branches only owned skills and the next one show; the rest are "???"
   (as the shops did). Stage 3's branches show a summary of what's owned, the next skill, and how many are
   left.

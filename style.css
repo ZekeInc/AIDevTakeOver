@@ -388,15 +388,15 @@ button:disabled { cursor: default; opacity: 0.5; }
 .hand-label { position: relative; }
 
 /* ---------- Skill tree: a git commit graph ----------
-   Lanes (git branches) run down from the root commit; skills are commits on
-   them; the stage goal is the release the lanes merge into. Lines are plain
-   borders and pseudo-elements, so it draws on anything. */
+   Commits sit on a grid (two columns per lane, so a side branch can use the
+   right half). The lines are one SVG behind them (drawEdges in game-app.js):
+   straight down a lane, S-curves for forks, merges and side branches. */
 .skill-tree { display: grid; gap: 18px; }
 .git-graph {
   --dot: 40px;              /* commit circle size */
   --line-width: 3px;
   position: relative;
-  padding: 10px 6px 14px;
+  padding: 10px 2px 14px;
   border-radius: 12px;
   background:               /* faint grid, like a terminal or a whiteboard */
     linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 100% 20px,
@@ -406,32 +406,30 @@ button:disabled { cursor: default; opacity: 0.5; }
 .skill-section { margin: 0 4px; font-size: 1.05rem; border: none; padding: 0; }
 .git-command { margin: 0 4px 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--good); }
 
+.git-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  row-gap: 10px;
+  align-items: start;
+}
+.git-edges { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.git-edges .edge { fill: none; stroke-width: var(--line-width); opacity: 0.35; }
+.git-edges .edge.owned { opacity: 1; }
+.git-edges .edge.locked,
+.git-edges .edge.hidden { stroke-dasharray: 4 5; }
+
 /* One commit: a round button with its label under it. */
 .commit {
   --lane: var(--lane-0);
   position: relative;
+  z-index: 1;               /* above the lines */
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding-top: 14px;        /* room for the line segment above the dot */
+  min-width: 0;
 }
-/* The line segment from the commit above down to this dot: bright once owned. */
-.commit::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: calc(50% - var(--line-width) / 2);
-  width: var(--line-width);
-  height: 14px;
-  background: var(--lane);
-  opacity: 0.3;
-}
-.commit.owned::before { opacity: 1; }
-.commit.root::before { display: none; }
-.commit.root { padding-top: 0; }
 .rules button.commit-dot {
-  position: relative;
-  z-index: 1;               /* above the lane line */
   width: var(--dot);
   height: var(--dot);
   min-height: 0;
@@ -450,13 +448,17 @@ button:disabled { cursor: default; opacity: 0.5; }
 .commit.buyable .commit-dot { animation: commit-pulse 1.6s ease-in-out infinite; }
 .commit.saving .commit-dot { border-style: dashed; }
 .commit.locked .commit-dot,
-.commit.hidden .commit-dot { border-style: dotted; opacity: 0.45; }
+.commit.hidden .commit-dot { border-style: dotted; opacity: 0.55; }
 .commit.selected .commit-dot { outline: 3px solid var(--text); outline-offset: 3px; }
-.commit.goal .commit-dot,
-.commit.root .commit-dot { --dot: 48px; border-radius: 30%; }  /* root and release: rounded squares */
+.commit.side { --dot: 30px; justify-items: end; }  /* side branch: a smaller commit off to the right */
+.commit.side .commit-dot { font-size: 0.8rem; margin-right: 2px; }
+.commit.side .commit-label { justify-self: center; }   /* the label can use the whole lane */
+.commit.center .commit-dot { --dot: 48px; border-radius: 30%; }  /* root and release: rounded squares */
 .commit-label {
   max-width: 100%;
-  padding: 0 2px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--surface-2);   /* hides the line passing behind the text */
   font-size: 0.68rem;
   line-height: 1.2;
   text-align: center;
@@ -469,8 +471,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .commit.owned .commit-label,
 .commit.buyable .commit-label,
 .commit.selected .commit-label { color: var(--text); }
-.commit.root .commit-label,
-.commit.goal .commit-label {    /* beside the square, so the lines down from it stay clear */
+.commit.center .commit-label {   /* beside the square, so the lines down from it stay clear */
   position: absolute;
   left: calc(50% + 32px);
   bottom: 12px;
@@ -479,7 +480,6 @@ button:disabled { cursor: default; opacity: 0.5; }
   font-weight: 700;
   font-size: 0.78rem;
 }
-.commit.goal .commit-label { bottom: 12px; }
 @keyframes commit-pulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--lane); }
   50% { box-shadow: 0 0 0 6px transparent, 0 0 12px var(--lane); }
@@ -488,56 +488,25 @@ button:disabled { cursor: default; opacity: 0.5; }
   .commit.buyable .commit-dot { animation: none; box-shadow: 0 0 10px var(--lane); }
 }
 
-/* The lanes, side by side, each with a line down its middle to the merge. */
-.git-lanes { display: grid; grid-template-columns: repeat(var(--lanes), minmax(0, 1fr)); }
-.git-lane { position: relative; display: grid; align-content: start; padding-bottom: 6px; }
-.git-lane::after {          /* the lane carries on down to the merge line */
-  content: '';
-  position: absolute;
-  top: 34px;
-  bottom: 0;
-  left: calc(50% - var(--line-width) / 2);
-  width: var(--line-width);
-  background: var(--lane);
-  opacity: 0.3;
-}
-.git-lane > .commit { position: relative; z-index: 1; }
+/* Lane names: "feat/" over the branch name, so they fit narrow phones. */
 .lane-name {
+  position: relative;
   z-index: 1;
+  display: grid;
   justify-self: center;
   max-width: 100%;
-  margin-top: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
+  padding: 1px 2px;
+  border-radius: 8px;
   border: 1px solid var(--lane);
   background: var(--surface);
   color: var(--lane);
   font-family: var(--mono);
-  font-size: 0.62rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 0.56rem;       /* "efficiency" fits a 320px phone's lane */
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-align: center;
 }
-/* Fork and merge: horizontal lines from the first lane's middle to the last's. */
-.git-fork,
-.git-merge {
-  position: relative;
-  height: 14px;
-  margin: 0 calc(50% / var(--lanes));
-}
-.git-fork { border-top: var(--line-width) solid var(--lane-0); }
-.git-merge { border-bottom: var(--line-width) solid var(--lane-0); }
-.git-fork::before,           /* and the short line between the root and the fork */
-.git-merge::after {
-  content: '';
-  position: absolute;
-  left: calc(50% - var(--line-width) / 2);
-  width: var(--line-width);
-  height: 14px;
-  background: var(--lane-0);
-}
-.git-fork::before { top: -17px; }
-.git-merge::after { bottom: -17px; }
+.lane-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The selected commit, under the graph, with its Buy button. */
 .skill-detail {
@@ -730,6 +699,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 /* Landscape phones: the skill tree's panel sits beside the graph, not under it,
    so the graph isn't covered. Only the graph scrolls. */
 @media (orientation: landscape) and (max-height: 600px) {
+  /* Graph on the left; money, the selected commit and Close on the right. */
   #skills-modal .rules {
     width: min(100%, 720px);
     display: grid;
@@ -738,9 +708,9 @@ button:disabled { cursor: default; opacity: 0.5; }
     column-gap: 14px;
     overflow: hidden;
   }
-  #skills-modal .rules > h2,
-  #skills-modal .shop-money { grid-column: 1 / -1; }
-  #skills-modal .skill-tree { grid-column: 1; grid-row: 3; overflow: auto; min-height: 0; }
+  #skills-modal .rules > h2 { grid-column: 1 / -1; }
+  #skills-modal .shop-money { grid-column: 2; grid-row: 2; font-size: 0.85rem; margin: 0 0 4px; }
+  #skills-modal .skill-tree { grid-column: 1; grid-row: 2 / 5; overflow: auto; min-height: 0; }
   #skills-modal .skill-detail {
     grid-column: 2;
     grid-row: 3;
@@ -752,5 +722,13 @@ button:disabled { cursor: default; opacity: 0.5; }
     overflow: auto;
   }
   #skills-modal .skill-detail:empty { display: grid; }
-  #skills-close { grid-column: 1 / -1; }
+  #skills-close { grid-column: 2; grid-row: 4; margin-top: 8px; }
+  /* Short screens: the Buy button goes right under the name, before the text. */
+  #skills-modal .skill-detail .skill-buy { order: 1; margin: 4px 0; }
+  #skills-modal .skill-detail .skill-text { order: 2; font-size: 0.8rem; }
+}
+
+/* Landscape phones have room: lane names on one row. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .lane-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 999px; }
 }

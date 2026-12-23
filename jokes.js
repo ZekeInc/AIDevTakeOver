@@ -144,6 +144,44 @@
     'Tokens spent on "Great question!"',
   ];
 
+  // Stage 3's endless joke tiers are named like commit messages:
+  // "<prefix> <branch> <level>", e.g. "idk efficiency 1".
+  const TIER_PREFIXES = ['idk', 'wip', 'fix', 'fix again', 'final', 'final final', 'actually final',
+    'please work', 'revert', 'revert revert', 'temp', 'asdf', 'lgtm', 'hotfix', 'trust me', 'oops',
+    'more', 'stuff', 'it works', 'do not merge'];
+  // What a joke tier's commit says, per branch. Each joke matches what that
+  // branch's tier does (content.js: tierEffect), picked by level.
+  const TIER_JOKES = {
+    throughput: [   // bug fixers fix ×2
+      'Twice the fixes. Half the reading.',
+      'Doubled the agents\' typing speed. The keyboards filed a complaint.',
+      'Fixes bugs twice as fast by skipping the part where it understands them.',
+      'Two fixes per bug: one real, one for luck.',
+      'Commits doubled. So did the ones that just say "fix".',
+    ],
+    quality: [      // clean code: bug fixers fix ×1.5
+      'Cleaner code, so every fix lands 50% faster.',
+      'Deleted half the code. The other half is 50% faster to fix.',
+      'Renamed "x2" to "userCount". Fixes go 50% faster now.',
+      'The linter found nothing. The agents fix 50% faster out of boredom.',
+      'Readable code: agents fix 50% more and cry 50% less.',
+    ],
+    scale: [        // hiring agents hire ×2
+      'Each hiring agent hires twice as many. Interviews are a formality.',
+      'Doubled the recruiting budget. The budget is also an agent.',
+      'Twice the offer letters. Everyone accepts. They are all you.',
+      'The org chart grows twice as fast. It needs its own org chart.',
+      'Hiring agents now hire hiring agents twice as fast. Don\'t think about it.',
+    ],
+    efficiency: [   // daily request limit ×10
+      'Request limit ×10. The AI company sent a fruit basket.',
+      'Ten times the requests. The rate limiter retired.',
+      'Found ten more API keys under the couch.',
+      'Someone added a zero to the request limit in the config file.',
+      'Ten times the compute. The power company knows your name now.',
+    ],
+  };
+
   // Shown when today's AI asks run out (stage 2's rate limit).
   const RATE_LIMITED = [
     'You\'ve reached your limit. Try again in 8 hours.',
@@ -207,6 +245,6 @@
   return {
     ANSWERS, FIX_WORKED, FIX_FAILED, READ_CODE, OUT_OF_TIME, DAY_END,
     OUTAGE, CLASS_TAKEN,
-    AI_ANSWERS, AI_USAGE_LABELS, RATE_LIMITED, AI_CHAT,
+    AI_ANSWERS, AI_USAGE_LABELS, RATE_LIMITED, TIER_PREFIXES, TIER_JOKES, AI_CHAT,
   };
 });
