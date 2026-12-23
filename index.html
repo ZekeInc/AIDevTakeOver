@@ -23,7 +23,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <main>
@@ -174,9 +174,8 @@
 
   <!-- The skill tree (all stages; replaces the old Shop). Filled by game-app.js. -->
   <div class="modal" id="skills-modal" hidden>
-    <div class="rules" role="dialog" aria-modal="true" aria-labelledby="skills-title" tabindex="-1">
-      <h2 id="skills-title">Skill tree</h2>
-      <p class="shop-money" id="skills-money"></p>
+    <!-- No visible title: the graph's own top line shows the hint and your money. -->
+    <div class="rules" role="dialog" aria-modal="true" aria-label="Skill tree" tabindex="-1">
       <div id="skill-tree" class="skill-tree"></div>
       <!-- The selected skill and its Buy button (stays at the bottom while the graph scrolls). -->
       <div id="skill-detail" class="skill-detail" aria-live="polite"></div>
@@ -194,12 +193,12 @@
     </div>
   </div>
 
-  <script src="theme.js?v=17"></script>
-  <script src="ui.js?v=17"></script>
-  <script src="content.js?v=17"></script>
-  <script src="jokes.js?v=17"></script>
-  <script src="economy.js?v=17"></script>
-  <script src="game-app.js?v=17"></script>
+  <script src="theme.js?v=18"></script>
+  <script src="ui.js?v=18"></script>
+  <script src="content.js?v=18"></script>
+  <script src="jokes.js?v=18"></script>
+  <script src="economy.js?v=18"></script>
+  <script src="game-app.js?v=18"></script>
   <script>
     // Offline support once installed (needs https or localhost).
     if ('serviceWorker' in navigator) {

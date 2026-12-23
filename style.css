@@ -404,6 +404,18 @@ button:disabled { cursor: default; opacity: 0.5; }
     var(--surface-2);
 }
 .skill-section { margin: 0 4px; font-size: 1.05rem; border: none; padding: 0; }
+/* The first graph's top line: the hint styled as a code comment, your money on the right. */
+.git-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 4px 6px;
+  font-family: var(--mono);
+  font-size: 0.68rem;
+}
+.git-comment { min-width: 0; color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.git-money { color: var(--text); font-weight: 700; white-space: nowrap; }
 .git-command { margin: 0 4px 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--good); }
 
 .git-grid {
@@ -699,21 +711,19 @@ button:disabled { cursor: default; opacity: 0.5; }
 /* Landscape phones: the skill tree's panel sits beside the graph, not under it,
    so the graph isn't covered. Only the graph scrolls. */
 @media (orientation: landscape) and (max-height: 600px) {
-  /* Graph on the left; money, the selected commit and Close on the right. */
+  /* Graph on the left; the selected commit and Close on the right. */
   #skills-modal .rules {
     width: min(100%, 720px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 230px;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     column-gap: 14px;
     overflow: hidden;
   }
-  #skills-modal .rules > h2 { grid-column: 1 / -1; }
-  #skills-modal .shop-money { grid-column: 2; grid-row: 2; font-size: 0.85rem; margin: 0 0 4px; }
-  #skills-modal .skill-tree { grid-column: 1; grid-row: 2 / 5; overflow: auto; min-height: 0; }
+  #skills-modal .skill-tree { grid-column: 1; grid-row: 1 / 3; overflow: auto; min-height: 0; }
   #skills-modal .skill-detail {
     grid-column: 2;
-    grid-row: 3;
+    grid-row: 1;
     position: static;
     align-content: start;
     margin: 0;
@@ -722,7 +732,7 @@ button:disabled { cursor: default; opacity: 0.5; }
     overflow: auto;
   }
   #skills-modal .skill-detail:empty { display: grid; }
-  #skills-close { grid-column: 2; grid-row: 4; margin-top: 8px; }
+  #skills-close { grid-column: 2; grid-row: 2; margin-top: 8px; }
   /* Short screens: the Buy button goes right under the name, before the text. */
   #skills-modal .skill-detail .skill-buy { order: 1; margin: 4px 0; }
   #skills-modal .skill-detail .skill-text { order: 2; font-size: 0.8rem; }
