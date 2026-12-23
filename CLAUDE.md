@@ -8,7 +8,7 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect; v3.3 draws the skill tree as a git commit graph): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
 **AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
@@ -129,6 +129,19 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   (`enableSubAgents`) starts stage 3. The goal bar shows tiers (n / 6). In stage 3 the skill tree shows
   only the stage 3 part: stage 1 and 2 skills are gone (`skillSections`).
 
+## The skill tree screen (`game-app.js`, v3.3)
+
+Drawn as a **git commit graph**. Each section is `{ title, lanes, nodes }`; a node item is `{ key, node,
+lane (number or 'center'), side, row, parents, covers }` (`chainGraph` builds stages 1–2: lanes fork off
+the root and merge into the goal; `stage3Section` / `stage3Lane` build stage 3). Commits sit on a CSS
+grid (`.git-grid`, two columns per lane); the lines are one **SVG** behind them (`drawEdges`, redrawn
+after layout and on resize): straight down a lane, S-curves for forks, merges and side branches. Merge
+lines come from the commit in the other lane that holds the need (`holderOf`, by `covers` ranges).
+Lane labels show "feat/" over the branch name (one row on landscape phones). Circles show ✓ owned,
++ buyable, $ saving, × locked, ? hidden, ∞ the endless tiers, or a count (owned summaries). Tapping one
+selects it (`selectedKey`); the **panel** (`#skill-detail`, sticky; beside the graph on landscape
+phones, with Buy above the text) shows it with a fake commit hash and the **Buy** button (`buyNode`).
+
 ## Stage 3 rules (`economy.js`, "Stage 3" sections)
 
 - **Workdays run in real time:** `DAY_SECONDS` (20 s) each, while **Run** is on. The screen calls
@@ -156,12 +169,21 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
 - **Skill tree, stage 3 part** (`content.js`: `SKILL_CHAINS` names and jokes, `SKILL_BRANCHES` tuning,
   `buildSkills`): four branches of 24 skills (ids `throughput-1` … `-24`), each needing the one before.
   Each skill multiplies one effect (`skillEffects`: `fixMult`, `debtMult` + `cleanMult`, `managerMult` +
-  `managerRank`, `limitMult`); prices grow ×2.3 a skill (×1.33 a skill for Throughput and Scale). Quality's 24th skill sets debt to 0; Efficiency
-  ends at a request limit in the trillions. **Endless skills** (`ENDLESS_SKILLS`, `buyEndless`,
-  `s3.endless` = levels): Overclock (fix ×2) and Exponential org chart (hire ×2), after their branch, price
-  ×9 a level from $100 billion; Negotiate harder (hiring cost ×0.5, price ×4 a level from $1,000), open from
-  the start. The free `root` skill is drawn as the stage 2 Sub-agents node. The screen shows each branch
-  as a summary of what's owned, the next skill and how many are hidden.
+  `managerRank`, `limitMult`); prices grow ×2.3 a skill; Throughput and Scale skills are ×1.3 each.
+  Quality's 24th skill sets debt to 0; Efficiency ends at a request limit in the trillions. **Merges:**
+  skills 8, 16 and 24 also need skill p/2 of another branch (`MERGE_PLACES`, `mergeNeed`). **Every joke
+  matches its skill's effect.**
+- **Joke tiers** (endless, after a branch's 24 named skills; `s3.tiers`, `buyTier`): named like commit
+  messages, `<prefix> <branch> <level>` (`tierName`, prefixes in `Jokes.TIER_PREFIXES`; Efficiency's
+  first is "idk efficiency 1"), with a joke from that branch's `Jokes.TIER_JOKES` list matching its effect.
+  Effects (`tierEffect`): Throughput fix ×2, Quality fix ×1.5, Scale hire ×2, Efficiency limit ×10. Price
+  $1 trillion ×10 a level. Each needs the tier before it, and 60% of them also need a tier from another
+  branch (`tierNeeds`, seeded so the tree is the same every game). A need is a skill id or
+  `tier:<branch>:<level>` (`hasNeed`, `needName`). Old saves' Overclock / Exponential org chart levels
+  become Throughput / Scale tiers (`migrateStage3`).
+- **Negotiate harder** (`ENDLESS_SKILLS`, `buyEndless`): hiring cost ×0.5 a level, price ×4 from $1,000.
+  A side branch off Scale skill 4, hidden ("???") until that's owned.
+  The free `root` skill is drawn as the stage 2 Sub-agents node.
 - **The ending:** the backlog hits 0 → `stageComplete`, an ending pop-up, and an end screen with stats
   and a **Do nothing** button (`doNothing`, +$250 each tap).
 
@@ -171,12 +193,13 @@ The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4
 
 - **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
 - **Stage 2** (target 5–10 min): ~73–92 actions skipping Efficiency, ~92–104 buying it.
-- **Stage 3** (the owner chose ~33 min efficient, ~78 average): an efficient player ~33 min, an average one ~78 min
-  (in a Node simulation: efficient checks every second, makes up to 5 purchases a second, buys the best
-  value and keeps cleanup in step with debt; average checks every ~15 s, buys up to 3 of the top options,
-  and cleans up late).
-- The per-skill ×1.33 (Throughput and Scale) is the main dial: ×1.31 makes efficient play 44 min, ×1.3
-  makes it ~49. Since hand fixes pay $80–$220 (v3.1), price growth matters little.
+- **Stage 3** (the owner chose ~33 min efficient, ~78 average): with joke tiers and merges (v3.3), an
+  efficient player ~35 min, an average one ~45 min (Node simulation: efficient checks every second, up to
+  5 purchases a second; average checks every ~15 s and buys up to 3 of the top options; both hire with
+  Max once they can afford 10, and buy skills that only unlock others when nothing better is in reach).
+  Hiring one at a time instead, the average player takes ~116 min.
+- The per-skill ×1.3 (Throughput and Scale) and the tier prices ($1 trillion ×10) are the main dials:
+  ×1.27 makes efficient play ~52 min; ×1.33 with tiers from $100 billion ×9 makes it ~19.
 
 ## Conventions
 
