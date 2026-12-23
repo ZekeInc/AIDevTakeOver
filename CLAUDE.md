@@ -8,7 +8,7 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect; v3.3 draws the skill tree as a git commit graph): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
 **AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
@@ -128,6 +128,17 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   `neededForSubAgents`; `SUB_AGENT_TIER`). Efficiency is optional (more asks a day). Buying it
   (`enableSubAgents`) starts stage 3. The goal bar shows tiers (n / 6). In stage 3 the skill tree shows
   only the stage 3 part: stage 1 and 2 skills are gone (`skillSections`).
+
+## The skill tree screen (`game-app.js`, v3.3)
+
+Drawn as a **git commit graph**: each section (`stage1Section` … `stage3Section`, which return `{ title,
+root, branches, goal }`) is a `.git-graph` with the root commit at the top, a fork line, one `.git-lane`
+per branch (lane colours `--lane-0` … `--lane-3`, labelled `feat/<branch>`), and the goal at the bottom
+where the lanes merge (`.git-merge`), like a release. Skills are round `.commit-dot` buttons showing ✓
+owned, + buyable, $ saving, × locked, ? hidden, ∞ endless or the owned count (stage 3 summaries).
+Tapping one selects it (`selectedKey`); the **panel** under the graph (`#skill-detail`, sticky; beside
+the graph on landscape phones) shows it with a fake commit hash and the **Buy** button (`buyNode`).
+Lines are borders and pseudo-elements only.
 
 ## Stage 3 rules (`economy.js`, "Stage 3" sections)
 

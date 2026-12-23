@@ -620,7 +620,8 @@
     const faster = orderedChain('upgrade', speed, bought, (item) => item.id, (item) => item.text);
     const goal = skillNode('build', 'ai-computer', 'Custom AI computer', 'Build your own AI to do your job. Starts stage 2.',
       Economy.AI_COMPUTER_COST, state.stage >= 2 ? 'owned' : affordStatus(Economy.AI_COMPUTER_COST));
-    return { title: 'Stage 1: by hand', branches: [['Classes', classes], ['Work faster', faster]], goal };
+    const root = skillNode('', '', 'Initial commit', 'Day 1. You can\'t code. You have a laptop and a search engine.', 0, 'owned');
+    return { title: 'Stage 1: by hand', root, branches: [['Classes', classes], ['Work faster', faster]], goal };
   }
 
   function stage2Section() {
@@ -633,7 +634,8 @@
     const goal = skillNode('subagents', 'sub-agents', 'Sub-agents',
       'Your AI runs copies of itself. Starts stage 3 and opens the bigger tree.', 0, status,
       'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
-    return { title: 'Stage 2: your AI', branches, goal };
+    const root = skillNode('', '', 'AI online', 'Your custom AI computer is built. It says it read your job description.', 0, 'owned');
+    return { title: 'Stage 2: your AI', root, branches, goal };
   }
 
   // Stage 3's branches are 24 skills long, so each shows a summary of what's
@@ -657,7 +659,9 @@
       Content.ENDLESS_SKILLS.filter((skill) => skill.branch === branch.id).forEach((skill) => nodes.push(endlessNode(skill)));
       return [branch.name, nodes];
     });
-    return { title: 'Stage 3: sub-agents', branches, goal: null };
+    const rootSkill = Economy.skillById('root');
+    const root = skillNode('', '', rootSkill.name, rootSkill.text + ' ' + rootSkill.joke, 0, 'owned');
+    return { title: 'Stage 3: sub-agents', root, branches, goal: null };
   }
 
   // What a branch's owned skills add up to, in words.
@@ -704,49 +708,143 @@
     sum + section.branches.reduce((n, branch) => n + branch[1].filter((node) => node.status === status).length, 0)
     + (section.goal && section.goal.status === status ? 1 : 0), 0);
 
-  function nodeBox(node, extraClass) {
-    const box = make('button', 'skill ' + node.status + (extraClass ? ' ' + extraClass : ''));
-    box.dataset.kind = node.kind;
-    box.dataset.id = node.id;
-    box.disabled = node.status !== 'buyable';
-    box.appendChild(make('span', 'skill-name', node.name));
-    box.appendChild(make('span', 'skill-text', node.text));
-    let price = node.cost ? formatMoney(node.cost) : 'Free';
-    if (node.status === 'owned') price = 'Owned';
-    else if (node.status === 'locked') price = 'Locked: ' + node.lockedText;
-    else if (node.status === 'hidden') price = '';
-    if (price) box.appendChild(make('span', 'skill-price', price));
-    return box;
+  // ---------- Drawing the tree: a git commit graph ----------
+  // Each section is a graph: the root commit at the top, one lane (git branch)
+  // per skill branch with its skills as commits, and the stage's goal at the
+  // bottom where the lanes merge, like a release. Tap a commit to see it in
+  // the panel below the graph; buy it from there.
+
+  let selectedKey = null;   // which commit the panel shows: 's0-b1-n2', 's0-root', 's0-goal'
+
+  // What the circle shows: owned ✓, buy now +, saving $, locked/hidden ?…
+  function nodeGlyph(node) {
+    if (node.kind === 'summary') return node.name.split(' ')[0];   // "12 of 24 owned" → 12
+    if (node.kind === 'endless') return '∞';
+    if (node.status === 'owned') return '✓';
+    if (node.status === 'buyable') return '+';
+    if (node.status === 'saving') return '$';
+    if (node.status === 'locked') return '×';
+    return '?';
+  }
+
+  // A short, stable fake commit hash for the panel (from the node's name).
+  function fakeHash(text) {
+    let hash = 7;
+    for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+    return ('0000000' + hash.toString(16)).slice(-7);
+  }
+
+  // Lane names in git style: "Work faster" → "feat/work-faster".
+  const laneName = (name) => 'feat/' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+  function commitButton(node, key, laneIndex, extraClass) {
+    const wrap = make('div', 'commit ' + node.status + (extraClass ? ' ' + extraClass : ''));
+    wrap.style.setProperty('--lane', 'var(--lane-' + (laneIndex % 4) + ')');
+    const dot = make('button', 'commit-dot', nodeGlyph(node));
+    dot.dataset.key = key;
+    dot.dataset.kind = node.kind;     // what it is, for tests and debugging
+    dot.dataset.id = node.id;
+    dot.setAttribute('aria-label', node.name + ': ' + node.status);
+    dot.setAttribute('aria-pressed', String(key === selectedKey));
+    if (key === selectedKey) wrap.classList.add('selected');
+    wrap.appendChild(dot);
+    wrap.appendChild(make('span', 'commit-label', node.name));
+    return wrap;
+  }
+
+  // Every node in the tree, by key, so the panel can find the selected one.
+  function treeNodes() {
+    const nodes = {};
+    skillSections().forEach((section, s) => {
+      nodes['s' + s + '-root'] = { node: section.root, lane: 'main' };
+      section.branches.forEach((branch, b) => branch[1].forEach((node, n) => {
+        nodes['s' + s + '-b' + b + '-n' + n] = { node, lane: laneName(branch[0]) };
+      }));
+      if (section.goal) nodes['s' + s + '-goal'] = { node: section.goal, lane: 'release' };
+    });
+    return nodes;
+  }
+
+  // First thing worth looking at: something you can buy, else something you're saving for.
+  function defaultSelection(nodes) {
+    const keys = Object.keys(nodes);
+    const find = (status) => keys.find((key) => nodes[key].node.status === status);
+    return find('buyable') || find('saving') || keys[0];
+  }
+
+  function drawSection(section, s) {
+    const graph = make('div', 'git-graph');
+    graph.style.setProperty('--lanes', section.branches.length);
+    graph.appendChild(make('h3', 'skill-section', section.title));
+    const stageNumber = section.title.split(':')[0].replace('Stage ', '');   // "Stage 2: your AI" → "2"
+    graph.appendChild(make('p', 'git-command', '$ git log --graph stage-' + stageNumber));
+    graph.appendChild(commitButton(section.root, 's' + s + '-root', 0, 'root'));
+    graph.appendChild(make('div', 'git-fork'));   // the line the lanes branch off
+    const lanes = make('div', 'git-lanes');
+    section.branches.forEach((branch, b) => {
+      const lane = make('div', 'git-lane');
+      lane.style.setProperty('--lane', 'var(--lane-' + (b % 4) + ')');
+      lane.appendChild(make('span', 'lane-name', laneName(branch[0])));
+      branch[1].forEach((node, n) => lane.appendChild(commitButton(node, 's' + s + '-b' + b + '-n' + n, b)));
+      lanes.appendChild(lane);
+    });
+    graph.appendChild(lanes);
+    if (section.goal) {
+      graph.appendChild(make('div', 'git-merge'));   // the lanes merge into the goal
+      graph.appendChild(commitButton(section.goal, 's' + s + '-goal', 0, 'goal'));
+    }
+    return graph;
+  }
+
+  // The panel under the graph: the selected commit, with its Buy button.
+  function drawDetail(nodes) {
+    const panel = byId('skill-detail');
+    panel.textContent = '';
+    const entry = nodes[selectedKey];
+    if (!entry) return;
+    const node = entry.node;
+    panel.appendChild(make('p', 'git-command', 'commit ' + fakeHash(node.name) + ' (' + entry.lane + ')'));
+    panel.appendChild(make('p', 'skill-name', node.name));
+    panel.appendChild(make('p', 'skill-text', node.text));
+    if (!node.kind || node.kind === 'summary') return;   // the root and summaries can't be bought
+    let label = 'Buy · ' + (node.cost ? formatMoney(node.cost) : 'Free');
+    if (node.status === 'owned') label = 'Owned';
+    else if (node.status === 'locked') label = 'Locked: ' + node.lockedText;
+    else if (node.status === 'hidden') label = 'Buy the one before it first';
+    else if (node.status === 'saving') label = 'Need ' + formatMoney(node.cost) + ' (you have ' + formatMoney(state.money) + ')';
+    const buy = make('button', 'skill-buy ' + node.status, label);
+    buy.dataset.kind = node.kind;
+    buy.dataset.id = node.id;
+    buy.disabled = node.status !== 'buyable';
+    panel.appendChild(buy);
   }
 
   function drawSkillTree() {
-    byId('skills-money').textContent = 'You have ' + formatMoney(state.money) + '. Skills are bought with money.';
+    byId('skills-money').textContent = 'You have ' + formatMoney(state.money) + '. Tap a commit to see it.';
+    const nodes = treeNodes();
+    if (!nodes[selectedKey]) selectedKey = defaultSelection(nodes);
     const tree = byId('skill-tree');
     tree.textContent = '';
-    for (const section of skillSections()) {
-      tree.appendChild(make('h3', 'skill-section', section.title));
-      if (section.goal) {
-        const goalChain = make('div', 'skill-chain');
-        goalChain.appendChild(nodeBox(section.goal, 'goal'));
-        tree.appendChild(goalChain);
-      }
-      for (const branch of section.branches) {
-        const block = make('div', 'skill-branch');
-        block.appendChild(make('h3', '', branch[0]));
-        const chain = make('div', 'skill-chain');
-        branch[1].forEach((node) => chain.appendChild(nodeBox(node)));
-        block.appendChild(chain);
-        tree.appendChild(block);
-      }
-    }
+    skillSections().forEach((section, s) => tree.appendChild(drawSection(section, s)));
+    drawDetail(nodes);
   }
 
-  // Buying a node does what the old Shop did for that item.
-  byId('skill-tree').addEventListener('click', async (event) => {
-    const box = event.target.closest('button.skill');
-    if (!box || box.disabled) return;
-    const kind = box.dataset.kind;
-    const id = box.dataset.id;
+  // Tap a commit: show it in the panel.
+  byId('skill-tree').addEventListener('click', (event) => {
+    const dot = event.target.closest('button.commit-dot');
+    if (!dot) return;
+    selectedKey = dot.dataset.key;
+    drawSkillTree();
+  });
+
+  // Buy from the panel: each kind does what the old Shop did for that item.
+  byId('skill-detail').addEventListener('click', (event) => {
+    const button = event.target.closest('button.skill-buy');
+    if (!button || button.disabled) return;
+    buyNode(button.dataset.kind, button.dataset.id);
+  });
+
+  async function buyNode(kind, id) {
     let result = null;
     if (kind === 'class') {
       result = Economy.takeClass(state);
@@ -768,8 +866,10 @@
     } else if (kind === 'subagents') {
       return startSubAgents();
     }
+    // After buying, move the panel to what's next (the bought one's neighbour).
+    selectedKey = null;
     drawSkillTree();
-  });
+  }
 
   byId('shop-open').addEventListener('click', () => { drawSkillTree(); showSkills(true); });
 
