@@ -8,7 +8,7 @@ Memory Games (https://github.com/ZekeInc/MemoryGames): plain HTML/CSS/JavaScript
 no build step. Installable as a home-screen app and works offline. Graphics are minimal on purpose (CSS
 bars, text and one SVG icon) so it runs on anything.
 
-**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
+**Built so far:** all three stages (v3.0; v3.1 adds hiring 10 / 100 / max at once; v3.2 explains tech debt's effect): stage 1 **Pre-AI** (Dev Search), stage 2 **AI**, and stage 3
 **AI with sub-agents**. One **skill tree** (bought with money) replaces the old shops in every stage.
 
 ## Files
@@ -117,15 +117,17 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   replaces it. Tap the answer to use it (`useAIAnswer`); it works like a Dev Search answer (same
   `applyAnswer`). With Dual monitors, the list's quick button says **Ask AI**.
 - **AI upgrade tracks** (`AI_TRACKS`, `upgradeAI`): Speed (AI minutes −12% per tier), Efficiency (+2 asks
-  a day per tier), Accuracy (+4% success and −12% debt per tier). 5 tiers each, bought in order
-  ($110–$1,100), shown in the skill tree's stage 2 part like the stage 1 branches.
+  a day per tier), Accuracy (+4% success and −12% debt per tier). 3 tiers each (v3.1), bought in order
+  ($110–$440), shown in the skill tree's stage 2 part like the stage 1 branches.
 - Each ask's message names what it was spent on (`AI_USAGE_LABELS`); the last ask of the day gets a
   `RATE_LIMITED` joke.
 - **The AI's chat line** (`aiSays`, `state.aiLine`): lines from `Jokes.AI_CHAT` by mood and event
   (built, morning, ask, fixed, failed, upgrade). Mood (`aiMood`) by total tiers: eager, confident from 3,
   cocky from 7.
-- **Goal:** the skill tree's **Sub-agents** node, which needs every track at tier 3 (`SUB_AGENT_TIER`).
-  Buying it (`enableSubAgents`) starts stage 3. The goal bar shows tiers (n / 9).
+- **Goal:** the skill tree's **Sub-agents** node, which needs Speed and Accuracy at tier 3 (tracks with
+  `neededForSubAgents`; `SUB_AGENT_TIER`). Efficiency is optional (more asks a day). Buying it
+  (`enableSubAgents`) starts stage 3. The goal bar shows tiers (n / 6). In stage 3 the skill tree shows
+  only the stage 3 part: stage 1 and 2 skills are gone (`skillSections`).
 
 ## Stage 3 rules (`economy.js`, "Stage 3" sections)
 
@@ -143,13 +145,18 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
   every agent the same cut. Nothing costs money to keep running, so the team can't stall.
 - **Fixing:** each bug a sub-agent fixes pays `STAGE3_PAY` ($5). Tech debt slows fixing
   (`DEBT_FIX_PENALTY`: −40% at 100%) and makes new bugs (`DEBT_REGROWTH`: each fix creates
-  debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it.
-- **Fix a bug by hand:** one bug, `HAND_FIX_PAY` ($5), `HAND_FIX_SECONDS` (1.5 s) between taps. It always
-  works, so you're never stuck without money.
+  debt/100 × 0.4 bugs). Bug fixers add debt; cleanup agents remove it. The command center shows
+  **Bugs fixed a day** as "fixed / max" (`fixesPerDay` / `maxFixesPerDay`, max = no tech debt); tapping the
+  row (`tr.tappable`, `explainDebt`) shows the formula with the current numbers. Stats rows are updated in
+  place (`drawStatsRows`) so a tapped row isn't replaced by the 250 ms redraw.
+- **Fix a bug by hand:** one bug, `HAND_FIX_SECONDS` (1.5 s) between taps. It pays like a stage 1 bug:
+  Easy $80, Medium $140 or Hard $220, by the same weekly chances (`rollDifficulty`). The next one is
+  rolled ahead (`s3.handBug`) so the button can say "Fix a Hard bug by hand · +$220". It always works, so
+  you're never stuck without money.
 - **Skill tree, stage 3 part** (`content.js`: `SKILL_CHAINS` names and jokes, `SKILL_BRANCHES` tuning,
   `buildSkills`): four branches of 24 skills (ids `throughput-1` … `-24`), each needing the one before.
   Each skill multiplies one effect (`skillEffects`: `fixMult`, `debtMult` + `cleanMult`, `managerMult` +
-  `managerRank`, `limitMult`); prices grow ×2.3 a skill. Quality's 24th skill sets debt to 0; Efficiency
+  `managerRank`, `limitMult`); prices grow ×2.3 a skill (×1.33 a skill for Throughput and Scale). Quality's 24th skill sets debt to 0; Efficiency
   ends at a request limit in the trillions. **Endless skills** (`ENDLESS_SKILLS`, `buyEndless`,
   `s3.endless` = levels): Overclock (fix ×2) and Exponential org chart (hire ×2), after their branch, price
   ×9 a level from $100 billion; Negotiate harder (hiring cost ×0.5, price ×4 a level from $1,000), open from
@@ -163,13 +170,13 @@ Starts when you build the AI computer (`buildAI` sets `stage = 2`). Everything f
 The owner's v1.1 playtest took 22 minutes for ~290 simulated actions, so about 4.5 seconds per action.
 
 - **Stage 1** (target 5–10 min): ~75–110 actions buying the stage 1 skills, ~75–95 buying none.
-- **Stage 2** (target 5–10 min): ~95–105 actions.
-- **Stage 3** (target ~45 min efficient, ~90 average): an efficient player ~47 min, an average one ~95 min
+- **Stage 2** (target 5–10 min): ~73–92 actions skipping Efficiency, ~92–104 buying it.
+- **Stage 3** (the owner chose ~33 min efficient, ~78 average): an efficient player ~33 min, an average one ~78 min
   (in a Node simulation: efficient checks every second, makes up to 5 purchases a second, buys the best
   value and keeps cleanup in step with debt; average checks every ~15 s, buys up to 3 of the top options,
   and cleans up late).
-- Very sensitive: skill price growth (2.3) and the per-skill ×1.33 are the main dials (2.2 / ×1.4 makes
-  efficient play 30 min; 2.5 / ×1.3 makes it 107).
+- The per-skill ×1.33 (Throughput and Scale) is the main dial: ×1.31 makes efficient play 44 min, ×1.3
+  makes it ~49. Since hand fixes pay $80–$220 (v3.1), price growth matters little.
 
 ## Conventions
 

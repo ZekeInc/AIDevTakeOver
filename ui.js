@@ -8,7 +8,7 @@
   // The app's version, shown in the How to play pop-up: major.minor.
   // Major = one more for each new stage (1.0 = Pre-AI); minor = one more for
   // any other release (1.9 is followed by 1.10). Keep CACHE in sw.js the same.
-  const VERSION = '3.1';
+  const VERSION = '3.2';
   document.querySelectorAll('.app-version').forEach((el) => { el.textContent = 'v' + VERSION; });
 
   // ---------- Fit the visible screen ----------

@@ -113,26 +113,20 @@
   // next tier of each track shows in the Shop. What a tier does is set in
   // economy.js (SPEED_CUT_PER_TIER and friends); names are computer parts.
   const AI_TRACKS = [
-    { id: 'speed', name: 'Speed', does: 'AI asks and fixes take less of your day.', tiers: [
+    { id: 'speed', name: 'Speed', neededForSubAgents: true, does: 'AI asks and fixes take less of your day.', tiers: [
       { name: 'Used graphics card from a crypto miner', cost: 130 },
       { name: 'Faster SSD', cost: 240 },
       { name: 'Liquid cooler', cost: 400 },
-      { name: 'Second graphics card', cost: 660 },
-      { name: 'Overclock everything', cost: 1060 },
     ] },
     { id: 'efficiency', name: 'Efficiency', does: 'More AI asks per day.', tiers: [
       { name: 'Undervolt the graphics card', cost: 110 },
       { name: 'Smaller model, same confidence', cost: 220 },
       { name: 'Cache the answers it gave last time', cost: 370 },
-      { name: 'Solar panel on the balcony', cost: 620 },
-      { name: 'Run it at night when power is cheap', cost: 970 },
     ] },
-    { id: 'accuracy', name: 'Accuracy', does: 'AI answers work more often and add less debt.', tiers: [
+    { id: 'accuracy', name: 'Accuracy', neededForSubAgents: true, does: 'AI answers work more often and add less debt.', tiers: [
       { name: 'Feed it the documentation', cost: 150 },
       { name: 'More RAM', cost: 260 },
       { name: 'Feed it your old bug fixes', cost: 440 },
-      { name: 'Bigger model', cost: 700 },
-      { name: '"Think step by step"', cost: 1100 },
     ] },
   ];
 
