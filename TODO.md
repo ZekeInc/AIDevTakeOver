@@ -6,6 +6,6 @@
 
 - Playtest stage 1 and tune the numbers (`economy.js` and `content.js`) so it lands in 10–15 minutes.
 - More jokes in `jokes.js`.
-- Playtest all three stages: 5–10 min, 5–10 min, then stage 3 ~45 min efficient (~90 on average).
+- Playtest all three stages: 5–10 min, 5–10 min, then stage 3 ~33 min efficient (~78 on average).
 - Offline progress for stage 3 (designed, not built).
 - Decide the open questions at the end of `GAME_DESIGN.md` (the AI's name, the final title).

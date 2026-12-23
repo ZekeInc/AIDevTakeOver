@@ -85,7 +85,7 @@
   const ASKS_PER_EFFICIENCY_TIER = 2;     // each Efficiency tier: this many more asks a day
   const ACCURACY_SUCCESS_PER_TIER = 4;    // each Accuracy tier: +this % on AI answers...
   const ACCURACY_DEBT_CUT_PER_TIER = 0.12; // ...and their debt × (1 − this)
-  const SUB_AGENT_TIER = 3;               // stage 2 goal: every track at this tier
+  const SUB_AGENT_TIER = 3;               // stage 2 goal: Speed and Accuracy at this tier (their last)
   const MOOD_CONFIDENT_TIERS = 3;         // AI mood by total tiers bought: confident from this...
   const MOOD_COCKY_TIERS = 7;             // ...cocky from this
 
@@ -93,7 +93,6 @@
   const DAY_SECONDS = 20;                 // a stage 3 workday lasts this many real seconds
   const STAGE3_PAY = 5;                  // pay per bug a sub-agent fixes
   const REQUEST_LIMIT = 10;              // the team's AI requests a day (rate limit, before skills)
-  const HAND_FIX_PAY = 5;                 // pay per bug you fix by hand (slow, but always works)
   const HAND_FIX_SECONDS = 1.5;           // time between hand fixes (the button's cooldown)
   const DO_NOTHING_PAY = 250;             // after the ending, each "Do nothing" tap pays this
   const AI_CHAT_CHANCE_PER_DAY = 0.35;    // chance the AI comments at the end of a stage 3 day
@@ -211,10 +210,15 @@
 
   // ---------- Bugs ----------
 
-  function makeBug(state, rand, regression) {
+  // Easy, Medium or Hard (1–3), by this week's chances.
+  function rollDifficulty(state, rand) {
     const week = weekOf(state.day);
     const weights = DIFFICULTY_WEIGHTS_BY_WEEK[Math.min(week, DIFFICULTY_WEIGHTS_BY_WEEK.length) - 1];
-    const difficulty = weightedIndex(rand, weights) + 1;
+    return weightedIndex(rand, weights) + 1;
+  }
+
+  function makeBug(state, rand, regression) {
+    const difficulty = rollDifficulty(state, rand);
     const fullPay = BUG_PAY[difficulty];
     return {
       id: state.nextBugId++,
@@ -309,6 +313,10 @@
       if (state.stage === 2) state.stageComplete = false;
     }
     if (!state.aiTiers) state.aiTiers = { speed: 0, efficiency: 0, accuracy: 0 };
+    // v3.1 cut the AI tracks to 3 tiers: older saves past that keep the top tier.
+    Content.AI_TRACKS.forEach((track) => {
+      state.aiTiers[track.id] = Math.min(state.aiTiers[track.id] || 0, track.tiers.length);
+    });
     if (!state.aiLine) state.aiLine = '';
     if (!state.stats.aiAsks) state.stats.aiAsks = 0;
     if (!state.classTier) state.classTier = 0;
@@ -342,6 +350,7 @@
   function migrateStage3(s3) {
     ['paid', 'dayStarted', 'usageSpent'].forEach((key) => { delete s3[key]; });
     if (!s3.endless) s3.endless = {};
+    if (!s3.handBug) s3.handBug = 1;
     if (!s3.bought) {
       s3.bought = {};
       Object.keys(s3.agents).forEach((id) => { s3.bought[id] = s3.agents[id]; });
@@ -590,10 +599,12 @@
     return { ok: true, tier, line: aiSays(state, 'upgrade', rand) };
   }
 
-  // Stage 2 goal: every track at SUB_AGENT_TIER. Progress counts tiers up to it.
-  const subAgentProgress = (state) => Content.AI_TRACKS.reduce(
+  // Stage 2 goal: the tracks marked neededForSubAgents (Speed and Accuracy) at
+  // SUB_AGENT_TIER. Efficiency is optional: it only gives more asks a day.
+  const neededTracks = () => Content.AI_TRACKS.filter((track) => track.neededForSubAgents);
+  const subAgentProgress = (state) => neededTracks().reduce(
     (sum, track) => sum + Math.min(SUB_AGENT_TIER, state.aiTiers[track.id]), 0);
-  const subAgentGoal = () => Content.AI_TRACKS.length * SUB_AGENT_TIER;
+  const subAgentGoal = () => neededTracks().length * SUB_AGENT_TIER;
   const canEnableSubAgents = (state) => state.stage === 2 && !blocked(state)
     && subAgentProgress(state) >= subAgentGoal();
 
@@ -617,6 +628,7 @@
       agents,               // how many of each sub-agent type you own
       bought: emptyAgentCounts(), // how many of each you hired yourself (sets the price)
       endless: {},          // endless skills: id -> levels bought
+      handBug: rollDifficulty(state, rand || Math.random), // difficulty of the next bug you fix by hand
       skills: ['root'],     // skill tree skills owned
       running: false,       // is the workday running?
       dayElapsed: 0,        // seconds of the current workday done
@@ -789,7 +801,14 @@
 
   // Bugs the team actually fixes a day right now, after tech debt's penalty
   // and the request limit.
-  const fixesPerDay = (state) => teamPerDay(state).fixes * workingShare(state) * (1 - state.debt * DEBT_FIX_PENALTY);
+  // The most the team could fix a day right now: with no tech debt (the
+  // request limit still applies).
+  const maxFixesPerDay = (state) => teamPerDay(state).fixes * workingShare(state);
+  // Tech debt's effects: the share of that max actually fixed, and how many
+  // new bugs each fix creates.
+  const debtFixFactor = (state) => 1 - state.debt * DEBT_FIX_PENALTY;
+  const debtRegrowthPerFix = (state) => (state.debt / METER_MAX) * DEBT_REGROWTH;
+  const fixesPerDay = (state) => maxFixesPerDay(state) * debtFixFactor(state);
 
   function setRunning(state, running) {
     if (!isStage3(state) || blocked(state)) return { ok: false };
@@ -812,7 +831,7 @@
     state.s3.fixedByAgents += fixed;
     state.stats.fixed += fixed;
     // Tech debt makes new bugs as the team works.
-    state.s3.carryRegrow += fixed * (state.debt / METER_MAX) * DEBT_REGROWTH;
+    state.s3.carryRegrow += fixed * debtRegrowthPerFix(state);
     const created = Math.floor(state.s3.carryRegrow);
     state.s3.carryRegrow -= created;
     state.backlogChange += created;
@@ -859,14 +878,23 @@
     return result;
   }
 
+  // The next bug you'd fix by hand pays like a stage 1 bug: Easy, Medium or
+  // Hard by the same chances. It's rolled ahead so the button can show it.
+  const handFixPay = (state) => BUG_PAY[state.s3.handBug];
+
   // Fix one bug yourself (the screen enforces HAND_FIX_SECONDS between taps).
+  // It always works, so you're never stuck without money.
   function fixByHand(state, rand) {
+    rand = rand || Math.random;
     if (!isStage3(state) || blocked(state) || backlogCleared(state)) return { ok: false };
+    const difficulty = state.s3.handBug;
+    const pay = handFixPay(state);
     state.backlogChange--;
-    state.money += HAND_FIX_PAY;
+    state.money += pay;
     state.s3.fixedByHand++;
     state.stats.fixed++;
-    const result = { ok: true, cleared: false };
+    state.s3.handBug = rollDifficulty(state, rand);
+    const result = { ok: true, cleared: false, difficulty, pay };
     if (backlogCleared(state)) {
       state.stageComplete = true;
       state.s3.running = false;
@@ -950,9 +978,10 @@
     isAIStage, aiMood, aiSays, aiAskMinutes, aiAsksPerDay, aiAsksLeft, canAsk, askAI, useAIAnswer, nextAITier, upgradeAI,
     subAgentProgress, subAgentGoal, canEnableSubAgents, enableSubAgents,
     // stage 3
-    DAY_SECONDS, STAGE3_PAY, HAND_FIX_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
-    isStage3, startStage3, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
+    DAY_SECONDS, STAGE3_PAY, BUG_PAY, HAND_FIX_SECONDS, DO_NOTHING_PAY,
+    isStage3, startStage3, handFixPay, agentType, skillById, hasSkill, skillEffects, skillBlocker, buySkill,
     endlessById, endlessLevel, endlessCost, endlessBlocker, buyEndless,
-    agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, setRunning, tick, fixByHand, doNothing,
+    agentCost, hireAgent, batchQuote, hireAgents, teamPerDay, requestLimit, workingShare, fixesPerDay, maxFixesPerDay, debtFixFactor, debtRegrowthPerFix,
+    DEBT_FIX_PENALTY, DEBT_REGROWTH, setRunning, tick, fixByHand, doNothing,
   };
 });

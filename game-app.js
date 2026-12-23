@@ -378,6 +378,13 @@
       const tr = make('tr', row[2] || '');
       tr.appendChild(make('td', '', row[0]));
       tr.appendChild(make('td', 'num', row[1]));
+      // Optional 4th item: the row can be tapped to explain itself.
+      if (row[3]) {
+        tr.classList.add('tappable');
+        tr.dataset.explain = row[3];
+        tr.setAttribute('role', 'button');
+        tr.tabIndex = 0;
+      }
       table.appendChild(tr);
     }
     return table;
@@ -570,7 +577,7 @@
   // ---------- Skill tree (all stages) ----------
   // One tree replaces the old Shop. Stage 1: Classes, Work faster and the AI
   // computer. Stage 2 adds the AI's Speed, Efficiency and Accuracy, and the
-  // Sub-agents node (tier 3 in all three). Stage 3 adds the big tree.
+  // Sub-agents node (tier 3 in Speed and Accuracy). Stage 3 shows only its big tree.
   // In stage 1 and 2 branches, only owned skills and the next one show; the
   // rest are "???" so they stay a surprise.
 
@@ -625,7 +632,7 @@
     else if (Economy.canEnableSubAgents(state)) status = 'buyable';
     const goal = skillNode('subagents', 'sub-agents', 'Sub-agents',
       'Your AI runs copies of itself. Starts stage 3 and opens the bigger tree.', 0, status,
-      'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed, Efficiency and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
+      'needs tier ' + Economy.SUB_AGENT_TIER + ' in Speed and Accuracy (' + done + ' of ' + Economy.subAgentGoal() + ')');
     return { title: 'Stage 2: your AI', branches, goal };
   }
 
@@ -684,11 +691,12 @@
       'needs ' + Economy.skillById(skill.needs).name);
   }
 
-  // The sections you can see, current stage first.
+  // The sections you can see, current stage first. In stage 3 the stage 1
+  // and 2 skills are gone from the tree: only the sub-agent tree is left.
   function skillSections() {
+    if (Economy.isStage3(state)) return [stage3Section()];
     const sections = [stage1Section()];
     if (state.stage >= 2) sections.unshift(stage2Section());
-    if (Economy.isStage3(state)) sections.unshift(stage3Section());
     return sections;
   }
 
@@ -838,19 +846,35 @@
 
   // ---------- Stage 3 ----------
 
+  // The stats redraw four times a second. When the rows are the same ones,
+  // only their numbers change, so a row being tapped isn't replaced mid-tap.
+  function drawStatsRows(container, rows) {
+    const table = container.querySelector('table');
+    const sameRows = table && table.rows.length === rows.length
+      && rows.every((row, i) => table.rows[i].cells[0].textContent === row[0]);
+    if (!sameRows) {
+      container.textContent = '';
+      container.appendChild(rowsTable(rows));
+      return;
+    }
+    rows.forEach((row, i) => {
+      const cell = table.rows[i].cells[1];
+      if (cell.textContent !== row[1]) cell.textContent = row[1];
+    });
+  }
+
   function drawStage3View() {
     const team = Economy.teamPerDay(state);
     const share = Economy.workingShare(state);
     const debtChange = team.debt - team.cleans;
-    const stats = byId('s3-stats');
-    stats.textContent = '';
-    stats.appendChild(rowsTable([
-      ['Bugs fixed a day', formatShort(Economy.fixesPerDay(state))],
+    drawStatsRows(byId('s3-stats'), [
+      ['Bugs fixed a day ⓘ', formatShort(Economy.fixesPerDay(state)) + ' / ' + formatShort(Economy.maxFixesPerDay(state)) + ' max',
+        '', 'debt'],
       ['Earned a day', formatMoney(Economy.fixesPerDay(state) * Economy.STAGE3_PAY, true)],
       ['AI requests a day', formatShort(team.requests) + ' / ' + formatShort(Economy.requestLimit(state))],
     ].concat(share < 1 ? [['Idle (rate limited)', Math.round((1 - share) * 100) + '%', 'bad']] : [], [
       ['Tech debt a day', (debtChange > 0 ? '+' : '−') + formatShort(Math.abs(debtChange))],
-    ])));
+    ]));
     drawHandButton();
     const list = byId('s3-team');
     list.textContent = '';
@@ -865,12 +889,49 @@
     if (!list.children.length) list.appendChild(make('li', '', 'Nobody yet. Hire someone.'));
   }
 
+  // Tapping "Bugs fixed a day" shows how tech debt turns the max into what's fixed.
+  function explainDebt() {
+    const max = Economy.maxFixesPerDay(state);
+    const debt = Math.round(state.debt);
+    const factor = Economy.debtFixFactor(state);
+    const fixed = Economy.fixesPerDay(state);
+    const regrowth = Economy.debtRegrowthPerFix(state);
+    const slowPerPoint = Economy.DEBT_FIX_PENALTY * 100;            // % slower per point of debt
+    const backPerPoint = Economy.DEBT_REGROWTH;                      // % of fixes that come back, per point
+    dialog({
+      title: 'Tech debt and bugs fixed',
+      lines: [
+        'Fixed a day = max × (1 − debt × ' + slowPerPoint + '%)',
+        'Bugs back a day = fixed × debt × ' + backPerPoint + '%',
+        'At ' + debt + '% debt, your team fixes ' + Math.round(factor * 100) + '% of its max, and '
+          + Math.round(regrowth * 100) + ' in every 100 fixed bugs come back.',
+      ],
+      rows: [
+        ['Max (no tech debt)', formatShort(max)],
+        ['× (1 − ' + debt + ' × ' + slowPerPoint + '%) = × ' + (+factor.toFixed(2)), formatShort(fixed)],
+        ['Bugs back (× ' + debt + ' × ' + backPerPoint + '%)', '+' + formatShort(fixed * regrowth)],
+        ['Backlog cleared a day', formatShort(fixed * (1 - regrowth)), 'total'],
+      ],
+      buttons: [{ label: 'Got it', value: true }],
+      dismissValue: true,
+    });
+  }
+  function onStatsTap(event) {
+    const row = event.target.closest('tr.tappable');
+    if (!row || (event.type === 'keydown' && event.key !== 'Enter' && event.key !== ' ')) return;
+    if (event.type === 'keydown') event.preventDefault();
+    if (row.dataset.explain === 'debt') explainDebt();
+  }
+  byId('s3-stats').addEventListener('click', onStatsTap);
+  byId('s3-stats').addEventListener('keydown', onStatsTap);
+
   // Fix a bug by hand: one tap, then a short cooldown shown as a fill.
   let handReadyAt = 0;
   function drawHandButton() {
     const button = byId('hand-btn');
     const wait = Math.max(0, handReadyAt - Date.now());
-    byId('hand-label').textContent = 'Fix a bug by hand · +' + formatMoney(Economy.HAND_FIX_PAY);
+    byId('hand-label').textContent = 'Fix ' + (state.s3.handBug === 1 ? 'an ' : 'a ')
+      + DIFFICULTY_NAMES[state.s3.handBug] + ' bug by hand · +' + formatMoney(Economy.handFixPay(state));
     button.querySelector('.hand-fill').style.width = Math.round(wait / (Economy.HAND_FIX_SECONDS * 1000) * 100) + '%';
   }
   byId('hand-btn').addEventListener('click', () => {
@@ -878,7 +939,7 @@
     const result = Economy.fixByHand(state);
     if (!result.ok) return;
     handReadyAt = Date.now() + Economy.HAND_FIX_SECONDS * 1000;
-    update(Jokes.FIX_WORKED[Math.floor(Math.random() * Jokes.FIX_WORKED.length)] + ' +' + formatMoney(Economy.HAND_FIX_PAY), 'good');
+    update(Jokes.FIX_WORKED[Math.floor(Math.random() * Jokes.FIX_WORKED.length)] + ' +' + formatMoney(result.pay), 'good');
     if (result.cleared) onCleared();
   });
 
